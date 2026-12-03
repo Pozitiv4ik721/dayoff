@@ -35,6 +35,4 @@
 
 ## 🌐 Демонстрация работы сайта
 
-* dayoff-hazel.vercel.app
-
----
+* https://dayoff-hazel.vercel.app/
