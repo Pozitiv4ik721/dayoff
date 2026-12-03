@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#357658">
+  <meta name="description" content="Dayoff: удобный график отпусков, больничных и отгулов вашей команды.">
+  <title>Dayoff | График отпусков</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700;750;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --page: #f7f9f7;
+      --ink: #283c31;
+      --muted: #8a958e;
+      --green: #357658;
+      --green-dark: #286047;
+      --line: #e7ece8;
+      --sidebar: 224px;
+      --vacation-bg: #dfefe5;
+      --vacation-ink: #477152;
+      --vacation-edge: #91b99b;
+      --sick-bg: #f9e9de;
+      --sick-ink: #966843;
+      --sick-edge: #ddb18e;
+      --dayoff-bg: #ece6f6;
+      --dayoff-ink: #7c609b;
+      --dayoff-edge: #b3a0d0;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-width: 320px; scrollbar-gutter: stable; }
+    body { margin: 0; background: var(--page); color: var(--ink); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    button, input, textarea, select { outline: none; }
+    button { border: 0; }
+    button:focus-visible, a:focus-visible { outline: 2px solid #5b9271; outline-offset: 4px; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    a { color: inherit; text-decoration: none; }
+    .icon { display: inline-block; width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+    .icon-button { width: 32px; height: 32px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: #859087; background: transparent; transition: color .18s, background .18s; }
+    .icon-button:hover { color: var(--green); background: #edf3ee; }
+    .icon-button .icon { width: 18px; height: 18px; }
+    .sidebar { position: fixed; inset: 0 auto 0 0; width: var(--sidebar); background: #fff; border-right: 1px solid var(--line); padding: 29px 16px 21px; display: flex; flex-direction: column; z-index: 40; }
+    .brand { display: flex; align-items: center; gap: 9px; width: fit-content; margin-left: 13px; color: #2a5940; }
+    .brand-mark { width: 29px; height: 29px; flex-shrink: 0; }
+    .brand-word { font-size: 28px; font-weight: 750; letter-spacing: -1.45px; line-height: 1; }
+    .brand-dot { color: #90b79a; }
+    .workspace { display: flex; align-items: center; gap: 10px; margin: 37px 10px 31px; }
+    .workspace-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border: 1px solid #e1e9e2; border-radius: 9px; background: #f2f6f1; color: #5d7f62; }
+    .workspace-avatar .icon { width: 18px; height: 18px; }
+    .workspace-name { margin: 0 0 4px; font-size: 11.5px; font-weight: 600; }
+    .workspace-caption { margin: 0; color: #9aa39d; font-size: 9.5px; }
+    .nav-label { margin: 0 13px 13px; font-size: 8px; font-weight: 600; letter-spacing: 1.25px; color: #a3aaa5; text-transform: uppercase; }
+    .navigation { display: flex; flex-direction: column; gap: 6px; }
+    .nav-item { width: 100%; min-height: 43px; padding: 11px 13px; display: flex; align-items: center; gap: 11px; border-radius: 7px; background: transparent; text-align: left; color: #7b877d; font-size: 12px; font-weight: 450; transition: background .18s, color .18s; }
+    .nav-item:hover { background: #f5f8f4; color: #4b7156; }
+    .nav-item.active { color: #367254; background: #eaf2eb; font-weight: 600; }
+    .nav-item .icon { width: 18px; height: 18px; }
+    .nav-count { margin-left: auto; color: #a1aaa3; font-size: 10px; font-weight: 400; }
+    .sidebar-bottom { margin-top: auto; }
+    .sidebar-help { font-size: 10.5px; }
+    .sidebar-footnote { display: flex; align-items: center; gap: 7px; border-top: 1px solid #edf0ed; padding: 21px 12px 0; margin-top: 13px; font-size: 9px; color: #a6ada8; }
+    .status-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #86ab8e; flex-shrink: 0; }
+    .sidebar-close, .mobile-toggle { display: none; }
+    .sidebar-backdrop { display: none; }
+    .app-shell { margin-left: var(--sidebar); min-width: 0; }
+    .topbar { height: 72px; padding: 0 35px; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #fff; border-bottom: 1px solid var(--line); }
+    .breadcrumbs { display: flex; align-items: center; gap: 12px; color: #929d93; font-size: 11px; }
+    .breadcrumbs .icon { width: 15px; height: 15px; margin-right: -3px; }
+    .breadcrumbs .slash { color: #cbd0cc; font-size: 12px; }
+    .breadcrumbs strong { color: #6e7e72; font-weight: 450; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .topbar-separator { width: 1px; height: 24px; background: var(--line); margin: 0 5px 0 3px; }
+    .current-user { display: flex; align-items: center; gap: 10px; }
+    .user-name { font-size: 11px; font-weight: 550; margin: 0 0 4px; }
+    .user-role { font-size: 9.5px; color: #929d93; margin: 0; }
+    .avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; font-size: 10px; font-weight: 550; letter-spacing: -.15px; }
+    .current-user .avatar { width: 34px; height: 34px; flex-basis: 34px; background: #e6eddf; color: #7d8a63; }
+    main { padding: 32px 35px 26px; max-width: 1650px; margin: 0 auto; }
+    .page-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 26px; animation: enter .5s both; }
+    h1 { font-size: 31px; font-weight: 600; letter-spacing: -1.1px; line-height: 1.3; margin: 0; }
+    .page-intro p { color: #8a9588; font-size: 12px; line-height: 1.6; margin: 8px 0 0; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 39px; border: 1px solid transparent; border-radius: 7px; padding: 0 15px; font-size: 11.5px; font-weight: 500; white-space: nowrap; transition: background .18s, border-color .18s, transform .18s, box-shadow .18s; }
+    .button .icon { width: 16px; height: 16px; }
+    .button.primary { background: var(--green); color: #fff; box-shadow: 0 2px 3px #214d3610; }
+    .button.primary:hover { background: var(--green-dark); transform: translateY(-1px); box-shadow: 0 3px 7px #214d361c; }
+    .button.primary:active { transform: translateY(0); }
+    .button.secondary { background: #fff; color: #7a887d; border-color: #e2e8e2; }
+    .button.secondary:hover { background: #f7faf6; border-color: #bfcebf; color: #4c7054; }
+    .button.quiet { color: #829184; background: transparent; }
+    .button.quiet:hover { color: var(--green); background: #f0f5ef; }
+    .button.small { height: 29px; padding: 0 11px; font-size: 9.5px; border-radius: 5px; }
+    #add-absence { height: 40px; padding: 0 16px; }
+    .filterbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; min-height: 38px; animation: enter .5s .04s both; }
+    .search-field { position: relative; display: flex; align-items: center; gap: 9px; height: 38px; width: 266px; background: #fff; border: 1px solid #e2e7e1; border-radius: 6px; padding: 0 11px; transition: border-color .18s, box-shadow .18s; }
+    .search-field:focus-within { border-color: #9ab69d; box-shadow: 0 0 0 3px #ebf1e9; }
+    .search-field > .icon { width: 15px; height: 15px; color: #9ba59a; }
+    .search-field input { min-width: 0; width: 100%; border: 0; background: none; color: #506753; font-size: 11px; }
+    input::placeholder, textarea::placeholder { color: #a5ada5; opacity: 1; }
+    .search-field kbd { display: grid; place-items: center; width: 18px; height: 19px; border: 1px solid #e9ede7; border-radius: 3px; color: #a4ada2; background: #fcfdfb; font-family: inherit; font-size: 10px; flex-shrink: 0; }
+    .select-wrap { position: relative; height: 38px; }
+    .select-wrap > .icon:first-child { position: absolute; left: 11px; top: 12px; width: 14px; height: 14px; color: #96a091; pointer-events: none; }
+    .select-wrap > .select-chevron { position: absolute; right: 10px; top: 13px; width: 12px; height: 12px; color: #9ca697; pointer-events: none; }
+    .select-wrap select { appearance: none; height: 38px; min-width: 155px; padding: 0 31px 0 33px; border: 1px solid #e2e7e1; border-radius: 6px; color: #74836b; font-size: 10.5px; background: #fff; cursor: pointer; }
+    .select-wrap select:focus { border-color: #9ab69d; box-shadow: 0 0 0 3px #ebf1e9; }
+    .select-wrap.type-filter select { min-width: 163px; }
+    .reset-filters { height: 32px; padding: 0 8px; margin-left: 2px; background: transparent; color: #76916f; font-size: 10px; }
+    .reset-filters:hover { color: #365e34; }
+    .filter-add-department { width: 34px; height: 38px; flex-shrink: 0; background: #fff; border: 1px solid #e2e7e1; border-radius: 6px; color: #8d998a; font-size: 16px; font-weight: 450; transition: color .18s, border-color .18s, background .18s; }
+    .filter-add-department:hover { color: var(--green); border-color: #c5d4bd; background: #f7faf5; }
+    .calendar-card { background: #fff; border: 1px solid #e1e7df; border-radius: 10px; box-shadow: 0 3px 15px -9px #344c3125; overflow: hidden; animation: enter .6s .08s both; }
+    .calendar-toolbar { min-height: 64px; padding: 13px 19px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .period-controls, .calendar-options { display: flex; align-items: center; }
+    .period-controls { gap: 15px; }
+    #period-label { min-width: 126px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.4px; white-space: nowrap; }
+    .arrow-group { display: flex; align-items: center; gap: 2px; }
+    .arrow-group .icon-button { width: 24px; height: 27px; }
+    .arrow-group .icon { width: 15px; height: 15px; }
+    .calendar-options { gap: 14px; }
+    .segmented { display: inline-flex; padding: 3px; gap: 2px; background: #f3f6f1; border: 1px solid #eaf0e6; border-radius: 6px; }
+    .segmented button { min-height: 25px; padding: 0 13px; font-size: 9.5px; color: #9ba491; background: transparent; border-radius: 4px; transition: background .2s, box-shadow .2s, color .2s; }
+    .segmented button.selected { background: #fff; color: #637a57; box-shadow: 0 1px 4px #53664913; font-weight: 500; }
+    .toolbar-separator { height: 22px; width: 1px; background: #e8ede4; }
+    #export-button { width: 27px; height: 29px; }
+    #export-button .icon { width: 16px; height: 16px; }
+    .calendar-scroll { max-width: 100%; max-height: 650px; overflow: auto; scrollbar-width: thin; scrollbar-color: #d6e0d3 #f6f8f4; scroll-behavior: smooth; }
+    .calendar-scroll:focus-visible { outline: 2px solid #91af84; outline-offset: -2px; }
+    .calendar-grid { --employee-width: 226px; --day-width: 24px; --day-count: 30; width: 100%; min-width: calc(var(--employee-width) + var(--day-count) * var(--day-width)); }
+    .calendar-grid.quarter { --day-width: 18px; }
+    .calendar-grid.is-empty { min-width: 0; }
+    .calendar-grid.is-empty .calendar-header { display: none; }
+    .calendar-header, .calendar-row { display: grid; grid-template-columns: var(--employee-width) minmax(0, 1fr); }
+    .calendar-header { position: sticky; top: 0; z-index: 8; background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .employee-header { position: sticky; left: 0; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; padding: 0 17px; background: #fff; border-right: 1px solid var(--line); }
+    .employee-heading { font-size: 10.5px; font-weight: 500; color: #7c8975; }
+    .employee-total { margin-left: 7px; color: #b0b8a9; font-size: 9px; font-weight: 400; }
+    .employee-header .icon-button { width: 23px; height: 24px; }
+    .employee-header .icon { width: 13px; height: 13px; }
+    .calendar-head-right { min-width: 0; }
+    .days-header { display: grid; grid-template-columns: repeat(var(--day-count), minmax(0, 1fr)); height: 58px; }
+    .day-heading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-right: 1px solid #f0f3ed; }
+    .day-heading:last-child { border-right: 0; }
+    .weekday { font-size: 8px; line-height: 1.3; color: #9aa48f; text-transform: uppercase; }
+    .day-number { display: grid; place-items: center; width: 23px; height: 22px; border-radius: 5px; font-size: 10.5px; font-weight: 450; color: #75836b; }
+    .day-heading.weekend, .day-cell.weekend { background: #f8faf5; }
+    .day-heading.weekend .weekday, .day-heading.weekend .day-number { color: #b3b8a7; }
+    .day-heading.is-today .weekday { color: #54805b; }
+    .day-heading.is-today .day-number { color: #fff; background: var(--green); font-weight: 600; }
+    .month-groups { height: 26px; display: grid; grid-template-columns: repeat(var(--day-count), minmax(0, 1fr)); border-bottom: 1px solid #edf1e9; background: #fcfdfb; }
+    .month-group { display: flex; align-items: center; padding-left: 10px; font-size: 9px; color: #8c9a81; border-right: 1px solid #e8ede3; }
+    .quarter .days-header { height: 48px; }
+    .quarter .weekday { font-size: 6.5px; }
+    .quarter .day-number { font-size: 8.5px; width: 17px; height: 20px; }
+    .calendar-row { height: 58px; border-bottom: 1px solid #ecf0e7; }
+    .calendar-row:last-child { border-bottom: 0; }
+    .employee-cell { display: flex; align-items: center; gap: 10px; padding: 0 17px; min-width: 0; position: sticky; left: 0; z-index: 6; border-right: 1px solid var(--line); background: #fff; transition: background .15s; }
+    .calendar-row:hover .employee-cell { background: #fcfdfb; }
+    .employee-copy { min-width: 0; }
+    .employee-name { margin: 0; font-size: 11.5px; font-weight: 500; color: #4f634c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+    .employee-role { margin: 2px 0 0; color: #8d9884; font-size: 9px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .timeline-row { position: relative; min-width: 0; }
+    .day-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--day-count), minmax(0, 1fr)); }
+    .day-cell { border-right: 1px solid #f0f3eb; cursor: crosshair; transition: background .12s; }
+    .day-cell:last-child { border-right: 0; }
+    .day-cell:hover { background: #edf4e8; }
+    .today-guide { position: absolute; width: 1px; top: 0; bottom: -1px; background: #6a9e71; opacity: .7; z-index: 3; pointer-events: none; }
+    .absence-bar { position: absolute; top: 14px; z-index: 4; height: 29px; display: flex; align-items: center; gap: 6px; padding: 0 8px; overflow: hidden; min-width: 3px; border: 0; border-left: 3px solid; border-radius: 5px; text-align: left; white-space: nowrap; font-size: 10px; font-weight: 500; transform-origin: left center; animation: bar-grow .48s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--bar-delay, 0ms); transition: filter .18s, box-shadow .18s; }
+    .absence-bar:hover { filter: saturate(1.15) brightness(.985); box-shadow: 0 2px 6px #45603b17; }
+    .absence-bar .icon { width: 13px; height: 13px; stroke-width: 1.6; }
+    .bar-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .bar-length { font-size: 9px; opacity: .8; font-weight: 450; margin-left: auto; }
+    .absence-bar.compact { gap: 5px; padding: 0 5px; }
+    .absence-bar.compact .bar-name { display: none; }
+    .absence-bar.tiny { padding: 0 2px; justify-content: center; }
+    .absence-bar.tiny .icon { width: 11px; height: 11px; }
+    .absence-bar.tiny .bar-name, .absence-bar.tiny .bar-length { display: none; }
+    .quarter .absence-bar.tiny .icon { display: none; }
+    .absence-bar.continues-before { border-left-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .absence-bar.continues-after { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .absence-bar.vacation { background: var(--vacation-bg); color: var(--vacation-ink); border-color: var(--vacation-edge); }
+    .absence-bar.sick { background: var(--sick-bg); color: var(--sick-ink); border-color: var(--sick-edge); }
+    .absence-bar.dayoff { background: var(--dayoff-bg); color: var(--dayoff-ink); border-color: var(--dayoff-edge); }
+    .no-bar-animation .absence-bar { animation: none; }
+    .calendar-footer { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 19px; border-top: 1px solid var(--line); }
+    .legend { display: flex; align-items: center; gap: 22px; }
+    .legend > span { display: inline-flex; align-items: center; gap: 7px; color: #88977c; font-size: 10px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+    .legend-dot.vacation { background: var(--vacation-edge); }
+    .legend-dot.sick { background: var(--sick-edge); }
+    .legend-dot.dayoff { background: var(--dayoff-edge); }
+    #result-count { font-size: 9px; color: #a7afa0; }
+    .below-calendar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 15px; color: #a2ac99; font-size: 9px; }
+    .below-calendar p, #save-status { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
+    .below-calendar .icon { width: 13px; height: 13px; stroke-width: 1.5; }
+    #save-status { color: #a2ae99; }
+    .empty-state { text-align: center; padding: 64px 24px; min-height: 280px; }
+    .empty-state > .icon { width: 32px; height: 32px; color: #a3b59a; }
+    .empty-state h3 { font-size: 15px; font-weight: 550; margin: 16px 0 8px; }
+    .empty-state p { color: var(--muted); font-size: 11px; line-height: 1.7; margin: 0 0 16px; }
+    .tooltip { position: fixed; width: 272px; z-index: 1000; padding: 15px; border: 1px solid #e1e8dc; border-radius: 10px; background: #fff; box-shadow: 0 8px 32px #253e2b24; pointer-events: none; animation: tooltip-in .15s both; }
+    .tooltip-person { display: flex; align-items: center; gap: 9px; margin-bottom: 15px; }
+    .tooltip-person .avatar { width: 29px; height: 29px; flex-basis: 29px; font-size: 9px; }
+    .tooltip-person strong { display: block; font-size: 11px; font-weight: 550; line-height: 1.5; }
+    .tooltip-person small { display: block; font-size: 9px; color: #9aa390; margin-top: 2px; }
+    .tooltip-line { display: flex; align-items: center; gap: 7px; font-size: 10px; }
+    .tooltip-line strong { font-weight: 550; }
+    .tooltip-line > span:last-child { margin-left: auto; color: #95a08b; font-size: 9px; }
+    .tooltip-dates { margin-top: 7px; font-size: 10px; color: #7c8a73; }
+    .tooltip-note { font-size: 10px; line-height: 1.6; color: #87947d; margin: 9px 0 0; overflow-wrap: anywhere; }
+    .tooltip-hint { border-top: 1px solid #edf0e8; padding-top: 11px; margin-top: 13px; font-size: 8px; color: #aab29f; }
+    .notification-wrap { position: relative; }
+    #notification-toggle { position: relative; }
+    .notification-dot { position: absolute; top: 5px; right: 7px; width: 4px; height: 4px; background: #d5a080; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+    .notification-panel { position: absolute; z-index: 30; right: 0; top: 43px; width: 310px; padding: 18px; border: 1px solid #e1e8dc; background: #fff; border-radius: 11px; box-shadow: 0 10px 35px #233b2421; animation: tooltip-in .18s both; }
+    .notification-panel h3 { margin: 0 0 12px; font-size: 12px; font-weight: 550; }
+    .notification-item { width: 100%; display: flex; align-items: center; gap: 9px; padding: 12px 0; background: none; text-align: left; border-top: 1px solid #edf1e8; }
+    .notification-item strong { display: block; font-size: 10px; font-weight: 500; }
+    .notification-item small { display: block; font-size: 8.5px; color: #9ba78f; line-height: 1.6; margin-top: 3px; }
+    .notification-item:hover strong { color: var(--green); }
+    .notification-empty { font-size: 11px; color: #93a086; line-height: 1.7; margin: 0; }
+    dialog { width: 508px; max-width: calc(100% - 32px); max-height: calc(100dvh - 40px); padding: 0; margin: auto; border: 1px solid #edf1e8; border-radius: 15px; background: #fff; color: var(--ink); box-shadow: 0 24px 90px #172d263b; overflow-y: auto; }
+    dialog[open] { animation: modal-in .23s cubic-bezier(.2,.7,.2,1) both; }
+    dialog::backdrop { background: #213c2d55; backdrop-filter: blur(3px); }
+    body:has(dialog[open]) { overflow: hidden; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 22px 24px 0; }
+    .modal-symbol { display: grid; place-items: center; width: 37px; height: 37px; background: #edf5e9; border-radius: 10px; color: #688f58; }
+    .modal-symbol .icon { width: 20px; height: 20px; }
+    .modal-title-block { padding: 16px 25px 0; }
+    .modal-title-block h2 { margin: 0; font-size: 23px; font-weight: 600; letter-spacing: -.65px; }
+    .modal-title-block p { margin: 8px 0 0; font-size: 10.5px; color: #9aa48f; line-height: 1.7; }
+    #absence-form { padding: 23px 25px 22px; }
+    .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; min-width: 0; }
+    .field > span, .type-field > legend { font-size: 10px; font-weight: 500; color: #697b5f; }
+    .field > span small { margin-left: 4px; font-size: 9px; font-weight: 400; color: #acb59f; }
+    .field input, .field textarea { width: 100%; border: 1px solid #dfe7d9; border-radius: 6px; background: #fff; color: #516746; font-size: 11px; transition: border-color .18s, box-shadow .18s; }
+    .field input { height: 41px; padding: 0 12px; }
+    .field textarea { min-height: 65px; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+    .field input:focus, .field textarea:focus { border-color: #8eae7c; box-shadow: 0 0 0 3px #edf4e7; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .type-field { padding: 0; margin: 0; border: 0; }
+    .type-field legend { padding: 0; margin: 0 0 9px; }
+    .type-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .type-option { position: relative; cursor: pointer; }
+    .type-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .type-choice-box { min-height: 61px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 10px 5px; border: 1px solid #e5eadd; border-radius: 7px; font-size: 10px; color: #9ba48e; transition: border-color .18s, background .18s, color .18s; }
+    .type-choice-box .icon { width: 17px; height: 17px; }
+    .type-option:hover .type-choice-box { border-color: #c7d4ba; }
+    .type-option input:checked + .type-choice-box { border-color: #8aaa78; background: #f1f7ec; color: #5a8544; }
+    .type-option input[value="sick"]:checked + .type-choice-box { border-color: #d6b18a; background: #fdf5eb; color: #b28d5d; }
+    .type-option input[value="dayoff"]:checked + .type-choice-box { border-color: #b4a3cb; background: #f7f3fc; color: #9178ad; }
+    .type-option input:focus-visible + .type-choice-box { outline: 2px solid #7d9b6c; outline-offset: 3px; }
+    .duration-info { display: flex; align-items: center; gap: 8px; margin: 15px 0 19px; padding: 11px 12px; background: #f5f8f1; border-radius: 6px; color: #8c9c7c; font-size: 10px; }
+    .duration-info .icon { width: 15px; height: 15px; }
+    .duration-info strong { color: #6e855c; font-weight: 500; }
+    .form-error { padding: 11px 12px; margin: 13px 0 0; background: #fff2eb; color: #b16e50; border-radius: 6px; font-size: 10.5px; line-height: 1.6; }
+    .modal-footer { display: flex; align-items: center; gap: 10px; border-top: 1px solid #e9eee3; padding-top: 19px; margin-top: 20px; }
+    .modal-footer-actions { display: flex; gap: 8px; margin-left: auto; }
+    .delete-button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 0; background: transparent; color: #bb8571; font-size: 10px; }
+    .delete-button .icon { width: 13px; height: 13px; }
+    .delete-button:hover { color: #ae573c; }
+    .delete-confirm { margin-top: 15px; padding: 13px; background: #fff3ec; border-radius: 7px; font-size: 10.5px; color: #a57659; }
+    .delete-confirm p { margin: 0 0 11px; }
+    .delete-confirm .button { height: 30px; font-size: 9px; }
+    .button.danger { background: #bd7861; color: white; }
+    .button.danger:hover { background: #a9634c; }
+    .info-dialog { width: 588px; padding: 24px; }
+    .department-dialog { width: 430px; }
+    .employee-dialog { width: 470px; }
+    /* --- Аккаунт: вход и регистрация --- */
+    .auth-screen { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-columns: 1.02fr .98fr; background: #fff; }
+    .auth-aside { position: relative; overflow: hidden; background: #eef4ec; padding: 46px 54px; display: flex; flex-direction: column; justify-content: space-between; gap: 30px; }
+    .auth-aside::after { content: ""; position: absolute; width: 460px; height: 460px; border-radius: 50%; background: #e4eede; right: -170px; bottom: -190px; }
+    .auth-aside .brand { margin: 0; position: relative; z-index: 1; }
+    .auth-copy { position: relative; z-index: 1; max-width: 430px; }
+    .auth-copy h2 { margin: 0 0 15px; font-size: 37px; line-height: 1.24; font-weight: 600; letter-spacing: -1.5px; color: #31503c; }
+    .auth-copy p { margin: 0; color: #7d8d7a; font-size: 13.5px; line-height: 1.8; }
+    .auth-mock { position: relative; z-index: 1; margin-top: 34px; background: #fff; border: 1px solid #e2eae0; border-radius: 14px; padding: 18px 18px 16px; box-shadow: 0 20px 45px -30px #2f4b3966; }
+    .auth-mock-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 10.5px; color: #8b9a86; }
+    .auth-mock-head span:last-child { display: inline-flex; align-items: center; gap: 6px; }
+    .auth-mock-row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 13px; margin-bottom: 12px; }
+    .auth-mock-row:last-child { margin-bottom: 0; }
+    .auth-mock-name { display: block; height: 9px; border-radius: 5px; background: #eaeef6; }
+    .auth-mock-track { position: relative; height: 24px; border-radius: 6px; background: #f7f9f5; }
+    .auth-mock-bar { position: absolute; top: 5px; height: 14px; border-radius: 4px; }
+    .auth-footnote { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 11px; color: #8fa08a; }
+    .auth-panel { display: flex; align-items: center; justify-content: center; padding: 40px 32px; overflow-y: auto; }
+    .auth-card { width: 100%; max-width: 374px; }
+    .auth-brand-mobile { display: none; margin-bottom: 24px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #f3f6f1; border: 1px solid #eaf0e6; border-radius: 8px; margin-bottom: 24px; }
+    .auth-tabs button { height: 34px; border-radius: 6px; background: transparent; color: #8d9a85; font-size: 12px; font-weight: 500; transition: background .18s, color .18s, box-shadow .18s; }
+    .auth-tabs button:hover { color: #5c7a53; }
+    .auth-tabs button.active { background: #fff; color: #3d6a4b; font-weight: 600; box-shadow: 0 1px 4px #53664914; }
+    .auth-card h1 { margin: 0 0 8px; font-size: 27px; letter-spacing: -.9px; }
+    .auth-sub { margin: 0 0 24px; color: #93a08c; font-size: 12.5px; line-height: 1.7; }
+    .auth-form .field { margin-bottom: 15px; }
+    .auth-form .field > span { font-size: 11px; color: #6c7d62; }
+    .auth-form .field input { height: 44px; padding: 0 13px; font-size: 13px; border-radius: 7px; }
+    .auth-check { display: flex; align-items: flex-start; gap: 9px; margin: 3px 0 18px; font-size: 11.5px; line-height: 1.65; color: #7f8d78; cursor: pointer; }
+    .auth-check input { width: 15px; height: 15px; margin-top: 2px; accent-color: #357658; flex-shrink: 0; }
+    .auth-submit { width: 100%; height: 46px; font-size: 13px; border-radius: 8px; }
+    .auth-switch { margin: 18px 0 0; text-align: center; font-size: 11.5px; color: #98a491; }
+    .auth-switch button { padding: 0; background: none; color: #4a7a55; font-size: 11.5px; font-weight: 600; }
+    .auth-switch button:hover { text-decoration: underline; }
+    .auth-note { margin: 26px 0 0; padding-top: 18px; border-top: 1px solid #eef1ea; font-size: 10.5px; line-height: 1.75; color: #a6afa0; }
+    .intro-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .directory-row .edit-employee { margin-left: 6px; flex-shrink: 0; }
+    .directory-row .edit-employee:hover { background: #f0f5ef; }
+    .first-steps { text-align: center; padding: 54px 24px 62px; }
+    .first-steps > .icon { width: 34px; height: 34px; color: #a3b59a; }
+    .first-steps h3 { margin: 16px 0 8px; font-size: 16px; font-weight: 550; }
+    .first-steps p { max-width: 360px; margin: 0 auto 18px; color: #93a08c; font-size: 11.5px; line-height: 1.75; }
+    @media (max-width: 900px) {
+      .auth-screen { grid-template-columns: 1fr; overflow-y: auto; }
+      .auth-aside { display: none; }
+      .auth-panel { align-items: flex-start; min-height: 100%; padding: 44px 24px; }
+      .auth-brand-mobile { display: block; }
+    }
+    @media (max-width: 600px) {
+      .auth-panel { padding: 30px 18px 40px; }
+      .auth-card h1 { font-size: 25px; }
+      .intro-actions { width: 100%; }
+      .intro-actions .button { flex: 1 1 auto; padding: 0 9px; font-size: 10.5px; }
+      .intro-actions .button .icon { display: none; }
+    }
+    .info-header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 21px; }
+    .info-header h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.5px; }
+    .info-body { max-height: 62dvh; overflow-y: auto; scrollbar-width: thin; }
+    .info-footer { display: flex; justify-content: flex-end; align-items: center; gap: 9px; border-top: 1px solid #e7eddf; padding-top: 19px; margin-top: 21px; }
+    .info-lead { margin: 0 0 20px; color: #97a18d; font-size: 11px; line-height: 1.8; }
+    .directory-search { width: 100%; margin-bottom: 12px; }
+    .directory-row { display: flex; align-items: center; gap: 11px; padding: 13px 0; border-bottom: 1px solid #edf1e7; }
+    .directory-row:last-child { border-bottom: 0; }
+    .directory-row strong { display: block; font-size: 11px; font-weight: 500; }
+    .directory-row small { display: block; font-size: 9px; color: #9ea890; margin-top: 5px; }
+    .directory-department { font-size: 9px; color: #a0ab92; margin-left: auto; }
+    .help-item { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 22px; }
+    .help-item > .icon { color: #8da67b; width: 20px; height: 20px; margin-top: 2px; }
+    .help-item h3 { font-size: 12px; font-weight: 550; margin: 0 0 7px; }
+    .help-item p { color: #97a18b; font-size: 10.5px; line-height: 1.8; margin: 0; }
+    .help-shortcuts { display: flex; gap: 20px; font-size: 10px; color: #97a18b; padding: 15px 0 0; border-top: 1px solid #edf0e7; }
+    .help-shortcuts kbd { display: inline-block; padding: 3px 7px; margin-right: 4px; border: 1px solid #e1e8d9; border-radius: 4px; font-family: inherit; font-size: 9px; color: #7b8c6c; }
+    .report-period { font-size: 13px; font-weight: 550; margin: 0 0 8px; }
+    .report-row { padding: 15px 0; border-bottom: 1px solid #edf1e7; }
+    .report-row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 11px; }
+    .report-row-label { display: flex; align-items: center; gap: 8px; }
+    .report-row-top > span:last-child { font-size: 10px; color: #9ba68d; }
+    .report-track { height: 4px; background: #f4f7f0; border-radius: 3px; margin-top: 13px; overflow: hidden; }
+    .report-fill { height: 100%; border-radius: inherit; }
+    .report-fill.vacation { background: var(--vacation-edge); }
+    .report-fill.sick { background: var(--sick-edge); }
+    .report-fill.dayoff { background: var(--dayoff-edge); }
+    .report-total { font-size: 11px; margin: 22px 0 0; color: #8b997b; line-height: 1.8; }
+    .toast { position: fixed; bottom: 25px; left: calc(50% + var(--sidebar) / 2); transform: translateX(-50%); z-index: 1100; display: flex; align-items: center; gap: 10px; padding: 13px 14px; max-width: calc(100% - 32px); background: #2e4b36; color: #f6faf3; border-radius: 9px; box-shadow: 0 6px 25px #213d2b24; animation: toast-in .25s both; }
+    .toast > .icon { width: 17px; height: 17px; color: #b8d0a9; }
+    .toast-message { font-size: 11px; line-height: 1.6; }
+    .toast .icon-button { color: #aec0a1; width: 23px; height: 23px; margin-left: 8px; }
+    .toast .icon-button:hover { background: #ffffff12; color: #fff; }
+    .toast .icon-button .icon { width: 14px; height: 14px; }
+    @keyframes enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bar-grow { from { opacity: 0; transform: scaleX(.7); } to { opacity: 1; transform: scaleX(1); } }
+    @keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes tooltip-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toast-in { from { opacity: 0; bottom: 15px; } to { opacity: 1; bottom: 25px; } }
+    @media (min-width: 901px) and (max-width: 1180px) {
+      :root { --sidebar: 80px; }
+      .sidebar { padding: 28px 12px 21px; }
+      .brand { margin: 0 auto; }
+      .brand-word, .workspace-info, .nav-label, .nav-item > span, .sidebar-footnote > span:last-child { display: none; }
+      .workspace { justify-content: center; margin: 37px 0 31px; }
+      .nav-item { justify-content: center; padding: 12px; }
+      .sidebar-footnote { justify-content: center; padding: 21px 0 0; }
+      main { padding: 30px 27px 25px; }
+      .topbar { padding: 0 27px; }
+    }
+    @media (max-width: 900px) {
+      .sidebar { width: 224px; transform: translateX(-100%); transition: transform .25s ease; }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-close { display: flex; position: absolute; right: 8px; top: 28px; }
+      .sidebar-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 35; background: #213c2d55; backdrop-filter: blur(2px); }
+      body.sidebar-open { overflow: hidden; }
+      .app-shell { margin-left: 0; }
+      .topbar { height: 66px; padding: 0 23px; gap: 10px; }
+      .mobile-toggle { display: flex; margin-left: -6px; }
+      .breadcrumbs { margin-right: auto; gap: 9px; }
+      .breadcrumbs .workspace-crumb, .breadcrumbs > .icon, .breadcrumbs .slash { display: none; }
+      .current-user .user-copy { display: none; }
+      .top-actions { gap: 10px; }
+      .topbar-separator { margin: 0 3px; }
+      main { padding: 28px 23px 24px; }
+      h1 { font-size: 28px; }
+      .page-intro { gap: 18px; }
+      .page-intro p { font-size: 11px; }
+      .toast { left: 50%; }
+    }
+    @media (max-width: 600px) {
+      .topbar { height: 61px; padding: 0 17px; }
+      .top-actions { gap: 5px; }
+      .topbar-separator { height: 21px; margin: 0 5px; }
+      .current-user .avatar { width: 29px; height: 29px; flex-basis: 29px; font-size: 9px; }
+      .breadcrumbs { font-size: 10px; }
+      #top-help { display: none; }
+      main { padding: 24px 16px; }
+      .page-intro { flex-direction: column; align-items: flex-start; gap: 17px; margin-bottom: 21px; }
+      h1 { font-size: 27px; letter-spacing: -.9px; }
+      .page-intro p { font-size: 10.5px; }
+      #add-absence { height: 37px; font-size: 10.5px; }
+      .filterbar { flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+      .search-field { width: 100%; height: 37px; flex: 0 0 100%; }
+      .filter-add-department { height: 36px; width: 32px; }
+      .search-field input { font-size: 11px; }
+      .search-field kbd { display: none; }
+      .select-wrap { flex: 1; min-width: 0; height: 36px; }
+      .select-wrap select, .select-wrap.type-filter select { min-width: 0; width: 100%; height: 36px; font-size: 9.5px; }
+      .reset-filters { margin: 0; height: 25px; flex-basis: 100%; text-align: left; padding: 0 2px; }
+      .calendar-toolbar { flex-wrap: wrap; gap: 13px; padding: 13px 14px; }
+      .period-controls { width: 100%; justify-content: space-between; gap: 6px; }
+      #period-label { font-size: 15px; min-width: 0; margin-right: auto; }
+      .arrow-group { margin-right: 4px; }
+      .calendar-options { width: 100%; justify-content: space-between; gap: 10px; }
+      .toolbar-separator { display: none; }
+      .segmented { padding: 2px; }
+      .segmented button { padding: 0 15px; font-size: 9px; min-height: 24px; }
+      .calendar-grid { --employee-width: 170px; --day-width: 29px; }
+      .calendar-grid.quarter { --day-width: 20px; }
+      .employee-header { padding: 0 11px; }
+      .employee-cell { padding: 0 11px; gap: 8px; }
+      .employee-cell .avatar { width: 28px; height: 28px; flex-basis: 28px; font-size: 8.5px; }
+      .employee-name { font-size: 9.5px; }
+      .employee-role { font-size: 7.5px; }
+      .calendar-footer { padding: 14px; min-height: 48px; }
+      .legend { gap: 16px; }
+      .legend > span { font-size: 8px; gap: 6px; }
+      .legend-dot { width: 6px; height: 6px; }
+      #result-count { display: none; }
+      .below-calendar { justify-content: center; margin-top: 13px; }
+      .below-calendar .calendar-hint { display: none; }
+      #save-status { font-size: 8.5px; }
+      .notification-panel { right: -48px; max-width: calc(100vw - 30px); width: 300px; }
+      dialog { max-width: calc(100% - 24px); max-height: calc(100dvh - 24px); border-radius: 12px; }
+      .modal-header { padding: 19px 20px 0; }
+      .modal-title-block { padding: 15px 20px 0; }
+      .modal-title-block h2 { font-size: 22px; }
+      #absence-form { padding: 20px; }
+      .field-row { gap: 10px; }
+      .field input { padding: 0 9px; font-size: 10.5px; }
+      .type-options { gap: 7px; }
+      .modal-footer .button { padding: 0 11px; font-size: 10px; }
+      .modal-footer { gap: 7px; }
+      .modal-footer-actions { gap: 6px; }
+      .info-dialog { padding: 20px; }
+      .directory-department { max-width: 65px; text-align: right; font-size: 8px; }
+      .help-shortcuts { flex-wrap: wrap; gap: 10px; }
+      .report-row-top { align-items: flex-start; }
+      .report-row-top > span:last-child { max-width: 140px; text-align: right; line-height: 1.6; }
+      .toast { width: max-content; padding: 12px; }
+      .toast-message { font-size: 10px; }
+    }
+    @media (hover: none) { .tooltip { display: none !important; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h2M14 14h2M8 17.5h2"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3.2 3.2 0 0 1 0 6M18 14a5 5 0 0 1 3 4.6V20"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 3v17h17M8 15v-4M13 15V7M18 15v-6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2-2.5 3.6M12 17h.01"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 7.5h1M14 7.5h1M9 11.5h1M14 11.5h1M10 20.5v-5h4v5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 5.7a5.1 5.1 0 0 0-7.2 0L12 7.3l-1.6-1.6a5.1 5.1 0 0 0-7.2 7.2L12 22l8.8-9.1a5.1 5.1 0 0 0 0-7.2Z" transform="translate(0 -2) scale(1 1.02)"/><path d="M3 11h4l2-3 3 7 2-4h7"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 8h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8ZM17 9h2a3 3 0 1 1 0 6h-2M3 22h16M8 2v2M13 2v2"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9.5 16 5.5 12l4-4M5.5 12H16"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20v-1.5A5.5 5.5 0 0 1 8.5 13h2A5.5 5.5 0 0 1 16 18.5V20M18.5 7v6M15.5 10h6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-cloud-check" viewBox="0 0 24 24"><path d="M7 18H6a4.5 4.5 0 0 1-1-8.9A7 7 0 0 1 18.5 8a5 5 0 0 1 1 9.9M9 17l3 3 5-6"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="m5 3 14 9-7 1-3 7L5 3Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+  </svg>
+
+  <aside class="sidebar" id="sidebar" aria-label="Основная навигация">
+    <a class="brand" href="#" id="home-link" aria-label="Dayoff, вернуться к текущему месяцу">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M15 15C7 16 3 12 4 6c6-1 10 3 11 9Z" fill="#438360"/><path d="M17 15C16 7 20 3 26 4c1 6-3 10-9 11Z" fill="#7DA581"/><path d="M17 17c8-1 12 3 11 9-6 1-10-3-11-9Z" fill="#438360"/><path d="M15 17c1 8-3 12-9 11-1-6 3-10 9-11Z" fill="#7DA581"/></svg>
+      <span class="brand-word">dayoff<span class="brand-dot">.</span></span>
+    </a>
+    <button type="button" class="icon-button sidebar-close" id="sidebar-close" aria-label="Закрыть меню"><svg class="icon"><use href="#i-x"/></svg></button>
+    <div class="workspace">
+      <div class="workspace-avatar"><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg></div>
+      <div class="workspace-info"><p class="workspace-name">Команда dayoff</p><p class="workspace-caption">Рабочее пространство</p></div>
+    </div>
+    <p class="nav-label">Управление командой</p>
+    <nav class="navigation">
+      <button type="button" class="nav-item active" id="nav-calendar" aria-current="page" aria-label="График отпусков" title="График отпусков"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>График отпусков</span></button>
+      <button type="button" class="nav-item" id="nav-team" aria-label="Сотрудники" title="Сотрудники"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>Сотрудники</span><span class="nav-count" id="nav-team-count">8</span></button>
+      <button type="button" class="nav-item" id="nav-reports" aria-label="Отчёты" title="Отчёты"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Отчёты</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <button type="button" class="nav-item sidebar-help" id="sidebar-help" aria-label="Помощь и поддержка" title="Помощь и поддержка"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span>Помощь и поддержка</span></button>
+      <div class="sidebar-footnote"><span class="status-dot"></span><span>Меньше суеты. Больше жизни.</span></div>
+    </div>
+  </aside>
+  <button type="button" class="sidebar-backdrop" id="sidebar-backdrop" aria-label="Закрыть меню" hidden></button>
+
+  <div class="auth-screen" id="auth-screen" hidden>
+    <aside class="auth-aside">
+      <span class="brand" aria-hidden="true">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none"><path d="M15 15C7 16 3 12 4 6c6-1 10 3 11 9Z" fill="#438360"/><path d="M17 15C16 7 20 3 26 4c1 6-3 10-9 11Z" fill="#7DA581"/><path d="M17 17c8-1 12 3 11 9-6 1-10-3-11-9Z" fill="#438360"/><path d="M15 17c1 8-3 12-9 11-1-6 3-10 9-11Z" fill="#7DA581"/></svg>
+        <span class="brand-word">dayoff<span class="brand-dot">.</span></span>
+      </span>
+      <div class="auth-copy">
+        <h2>Отдых —<br>это тоже план.</h2>
+        <p>Отпуска, больничные и отгулы всей команды на одном экране. Заведите аккаунт — и увидите только своих сотрудников и свои отделы.</p>
+        <div class="auth-mock" aria-hidden="true">
+          <div class="auth-mock-head"><span>Июнь</span><span><i class="status-dot"></i>Сегодня</span></div>
+          <div class="auth-mock-row"><span class="auth-mock-name"></span><div class="auth-mock-track"><i class="auth-mock-bar" style="left:8%;width:46%;background:#dfefe5;border-left:3px solid #91b99b"></i></div></div>
+          <div class="auth-mock-row"><span class="auth-mock-name" style="width:72%"></span><div class="auth-mock-track"><i class="auth-mock-bar" style="left:42%;width:34%;background:#f9e9de;border-left:3px solid #ddb18e"></i></div></div>
+          <div class="auth-mock-row"><span class="auth-mock-name" style="width:86%"></span><div class="auth-mock-track"><i class="auth-mock-bar" style="left:20%;width:22%;background:#ece6f6;border-left:3px solid #b3a0d0"></i></div></div>
+          <div class="auth-mock-row"><span class="auth-mock-name" style="width:64%"></span><div class="auth-mock-track"><i class="auth-mock-bar" style="left:58%;width:30%;background:#dfefe5;border-left:3px solid #91b99b"></i></div></div>
+        </div>
+      </div>
+      <p class="auth-footnote"><span class="status-dot"></span>Данные хранятся только в этом браузере</p>
+    </aside>
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-brand-mobile">
+          <span class="brand">
+            <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M15 15C7 16 3 12 4 6c6-1 10 3 11 9Z" fill="#438360"/><path d="M17 15C16 7 20 3 26 4c1 6-3 10-9 11Z" fill="#7DA581"/><path d="M17 17c8-1 12 3 11 9-6 1-10-3-11-9Z" fill="#438360"/><path d="M15 17c1 8-3 12-9 11-1-6 3-10 9-11Z" fill="#7DA581"/></svg>
+            <span class="brand-word">dayoff<span class="brand-dot">.</span></span>
+          </span>
+        </div>
+        <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
+          <button type="button" class="active" data-auth-mode="login" role="tab" aria-selected="true">Вход</button>
+          <button type="button" data-auth-mode="register" role="tab" aria-selected="false">Регистрация</button>
+        </div>
+        <h1 id="auth-title">С возвращением</h1>
+        <p class="auth-sub" id="auth-sub">Войдите, чтобы открыть график вашей команды.</p>
+        <form class="auth-form" id="login-form" novalidate>
+          <label class="field"><span>Логин</span><input id="login-login" type="text" autocomplete="username" placeholder="например, anna" required minlength="3" maxlength="32"></label>
+          <label class="field"><span>Пароль</span><input id="login-password" type="password" autocomplete="current-password" placeholder="Ваш пароль" required minlength="6" maxlength="72"></label>
+          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <button type="submit" class="button primary auth-submit">Войти</button>
+        </form>
+        <form class="auth-form" id="register-form" novalidate hidden>
+          <label class="field"><span>Логин</span><input id="register-login" type="text" autocomplete="username" placeholder="3–32 символа, например anna" required minlength="3" maxlength="32"></label>
+          <label class="field"><span>Пароль</span><input id="register-password" type="password" autocomplete="new-password" placeholder="Минимум 6 символов" required minlength="6" maxlength="72"></label>
+          <label class="field"><span>Повторите пароль</span><input id="register-confirm" type="password" autocomplete="new-password" placeholder="Ещё раз" required minlength="6" maxlength="72"></label>
+          <label class="auth-check"><input type="checkbox" id="register-demo"><span>Добавить демо-команду, чтобы сразу увидеть, как работает график</span></label>
+          <p class="form-error" id="register-error" role="alert" hidden></p>
+          <button type="submit" class="button primary auth-submit">Создать аккаунт</button>
+        </form>
+        <p class="auth-switch" id="auth-switch-login">Ещё нет аккаунта? <button type="button" data-auth-switch="register">Зарегистрироваться</button></p>
+        <p class="auth-switch" id="auth-switch-register" hidden>Уже есть аккаунт? <button type="button" data-auth-switch="login">Войти</button></p>
+        <p class="auth-note">Пароль хранится в виде хеша в localStorage этого браузера. Сервер не используется: очистка данных сайта удалит аккаунт.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="app-shell" hidden>
+    <header class="topbar">
+      <button type="button" class="icon-button mobile-toggle" id="mobile-toggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="sidebar"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <div class="breadcrumbs"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span class="workspace-crumb">Рабочее пространство</span><span class="slash">/</span><strong>Планирование</strong></div>
+      <div class="top-actions">
+        <button type="button" class="icon-button" id="top-help" aria-label="Как пользоваться Dayoff" title="Как это работает"><svg class="icon"><use href="#i-help"/></svg></button>
+        <div class="notification-wrap">
+          <button type="button" class="icon-button" id="notification-toggle" aria-label="Ближайшие отсутствия" aria-expanded="false" aria-controls="notification-panel" title="Ближайшие отсутствия"><svg class="icon"><use href="#i-bell"/></svg><span class="notification-dot" id="notification-dot" hidden></span></button>
+          <section class="notification-panel" id="notification-panel" aria-label="Ближайшие отсутствия" hidden></section>
+        </div>
+        <span class="topbar-separator" aria-hidden="true"></span>
+        <div class="current-user"><span class="avatar" id="current-user-avatar" aria-hidden="true">ЕВ</span><div class="user-copy"><p class="user-name" id="current-user-name">Екатерина Волкова</p><p class="user-role" id="current-user-role">Локальный аккаунт</p></div></div>
+        <button type="button" class="icon-button" id="logout-button" aria-label="Выйти из аккаунта" title="Выйти из аккаунта"><svg class="icon"><use href="#i-logout"/></svg></button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="page-intro" aria-labelledby="page-title">
+        <div><h1 id="page-title">График отпусков</h1><p>Большие планы начинаются с хорошего отдыха.</p></div>
+        <div class="intro-actions">
+          <button type="button" class="button secondary" id="add-employee"><svg class="icon" aria-hidden="true"><use href="#i-user-plus"/></svg>Добавить сотрудника</button>
+          <button type="button" class="button primary" id="add-absence"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Добавить отпуск</button>
+        </div>
+      </section>
+
+      <div class="filterbar" role="search" aria-label="Фильтры сотрудников">
+        <label class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="employee-search" type="search" placeholder="Поиск сотрудника" autocomplete="off" aria-label="Поиск сотрудника"><kbd aria-hidden="true">/</kbd></label>
+        <div class="select-wrap"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><select id="department-filter" aria-label="Фильтр по отделу"><option value="all">Все отделы</option></select><svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+        <button type="button" class="icon-button filter-add-department" id="add-department" aria-label="Добавить свой отдел" title="Добавить свой отдел">+</button>
+        <div class="select-wrap type-filter"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><select id="type-filter" aria-label="Тип отсутствия"><option value="all">Все отсутствия</option><option value="vacation">Отпуск</option><option value="sick">Больничный</option><option value="dayoff">Отгул</option></select><svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></div>
+        <button type="button" class="reset-filters" id="reset-filters" hidden>Сбросить фильтры</button>
+      </div>
+
+      <section class="calendar-card" aria-label="Таймлайн отсутствий команды">
+        <div class="calendar-toolbar">
+          <div class="period-controls">
+            <h2 id="period-label" aria-live="polite"></h2>
+            <div class="arrow-group"><button type="button" class="icon-button" id="previous-period" aria-label="Предыдущий период" title="Предыдущий период"><svg class="icon"><use href="#i-chevron-left"/></svg></button><button type="button" class="icon-button" id="next-period" aria-label="Следующий период" title="Следующий период"><svg class="icon"><use href="#i-chevron-right"/></svg></button></div>
+            <button type="button" class="button secondary small" id="today-button">Сегодня</button>
+          </div>
+          <div class="calendar-options">
+            <div class="segmented" role="group" aria-label="Масштаб таймлайна"><button type="button" class="selected" data-view="month" aria-pressed="true">Месяц</button><button type="button" data-view="quarter" aria-pressed="false">Квартал</button></div>
+            <span class="toolbar-separator" aria-hidden="true"></span>
+            <button type="button" class="icon-button" id="export-button" aria-label="Скачать отчёт в CSV" title="Скачать CSV"><svg class="icon"><use href="#i-download"/></svg></button>
+          </div>
+        </div>
+        <div class="calendar-scroll" id="calendar-scroll" tabindex="0" aria-label="Горизонтальная прокрутка графика"><div class="calendar-grid" id="calendar-grid" role="table" aria-label="График отсутствий"></div></div>
+        <footer class="calendar-footer"><div class="legend" aria-label="Цветовые обозначения"><span><i class="legend-dot vacation"></i>Отпуск</span><span><i class="legend-dot sick"></i>Больничный</span><span><i class="legend-dot dayoff"></i>Отгул</span></div><span id="result-count" aria-live="polite"></span></footer>
+      </section>
+      <div class="below-calendar"><p class="calendar-hint"><svg class="icon" aria-hidden="true"><use href="#i-cursor"/></svg>Нажмите на свободный день, чтобы добавить отсутствие</p><span id="save-status" title="Данные хранятся локально, без отправки на сервер."><svg class="icon" aria-hidden="true"><use href="#i-cloud-check"/></svg>Данные сохранены в этом браузере</span></div>
+    </main>
+  </div>
+
+  <div class="tooltip" id="absence-tooltip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span class="toast-message" id="toast-message"></span><button type="button" class="icon-button" id="toast-close" aria-label="Закрыть уведомление"><svg class="icon"><use href="#i-x"/></svg></button></div>
+
+  <dialog id="absence-dialog" aria-labelledby="absence-dialog-title" aria-describedby="absence-dialog-description">
+    <div class="modal-header"><span class="modal-symbol"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><button type="button" class="icon-button" data-close-absence aria-label="Закрыть окно"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="modal-title-block"><h2 id="absence-dialog-title">Добавить отсутствие</h2><p id="absence-dialog-description">Время для себя начинается с пары кликов.</p></div>
+    <form id="absence-form" novalidate>
+      <input type="hidden" id="absence-id">
+      <label class="field"><span>ФИО сотрудника</span><input id="full-name" name="fullName" type="text" list="employee-options" placeholder="Выберите или введите имя" autocomplete="off" required minlength="2" maxlength="80"><datalist id="employee-options"></datalist></label>
+      <label class="field"><span>Отдел <small>можно вписать свой</small></span><input id="department-input" name="department" type="text" list="department-options" placeholder="Например, Продукт или новый отдел" autocomplete="off" maxlength="60"><datalist id="department-options"></datalist></label>
+      <div class="field-row"><label class="field"><span>Дата начала</span><input id="start-date" name="start" type="date" min="2000-01-01" max="2100-12-31" required></label><label class="field"><span>Дата окончания</span><input id="end-date" name="end" type="date" min="2000-01-01" max="2100-12-31" required></label></div>
+      <fieldset class="type-field"><legend>Тип отсутствия</legend><div class="type-options">
+        <label class="type-option"><input type="radio" name="absenceType" value="vacation" checked><span class="type-choice-box"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Отпуск</span></label>
+        <label class="type-option"><input type="radio" name="absenceType" value="sick"><span class="type-choice-box"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>Больничный</span></label>
+        <label class="type-option"><input type="radio" name="absenceType" value="dayoff"><span class="type-choice-box"><svg class="icon" aria-hidden="true"><use href="#i-coffee"/></svg>Отгул</span></label>
+      </div></fieldset>
+      <div class="duration-info"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="duration-text" aria-live="polite">Выберите даты отсутствия</span></div>
+      <label class="field"><span>Комментарий <small>необязательно</small></span><textarea id="absence-note" name="note" placeholder="Например, долгожданная поездка к морю" maxlength="300" rows="2"></textarea></label>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="delete-confirm" id="delete-confirm" hidden><p>Удалить это отсутствие? Отменить удаление не получится.</p><button type="button" class="button danger" id="confirm-delete">Да, удалить</button><button type="button" class="button quiet" id="cancel-delete">Оставить</button></div>
+      <div class="modal-footer"><button type="button" class="delete-button" id="delete-absence" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Удалить</button><div class="modal-footer-actions"><button type="button" class="button secondary" data-close-absence>Отмена</button><button type="submit" class="button primary" id="save-absence">Добавить</button></div></div>
+    </form>
+  </dialog>
+
+  <dialog class="info-dialog" id="info-dialog" aria-labelledby="info-title"><header class="info-header"><h2 id="info-title"></h2><button type="button" class="icon-button" data-close-info aria-label="Закрыть окно"><svg class="icon"><use href="#i-x"/></svg></button></header><div class="info-body" id="info-body"></div><footer class="info-footer" id="info-footer"></footer></dialog>
+
+  <dialog class="department-dialog" id="department-dialog" aria-labelledby="department-dialog-title" aria-describedby="department-dialog-description">
+    <div class="modal-header"><span class="modal-symbol"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span><button type="button" class="icon-button" data-close-department aria-label="Закрыть окно"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="modal-title-block"><h2 id="department-dialog-title">Новый отдел</h2><p id="department-dialog-description">Сразу появится в фильтрах и в форме добавления.</p></div>
+    <form id="department-form" novalidate>
+      <label class="field"><span>Название отдела</span><input id="new-department" type="text" placeholder="Например, Финансы" autocomplete="off" required minlength="2" maxlength="60"></label>
+      <p class="form-error" id="department-error" role="alert" hidden></p>
+      <div class="modal-footer"><div class="modal-footer-actions"><button type="button" class="button secondary" data-close-department>Отмена</button><button type="submit" class="button primary">Добавить</button></div></div>
+    </form>
+  </dialog>
+
+  <dialog class="employee-dialog" id="employee-dialog" aria-labelledby="employee-dialog-title" aria-describedby="employee-dialog-description">
+    <div class="modal-header"><span class="modal-symbol"><svg class="icon" aria-hidden="true"><use href="#i-user-plus"/></svg></span><button type="button" class="icon-button" data-close-employee aria-label="Закрыть окно"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="modal-title-block"><h2 id="employee-dialog-title">Новый сотрудник</h2><p id="employee-dialog-description">Имя, должность и отдел — этого достаточно, чтобы он появился в графике.</p></div>
+    <form id="employee-form" novalidate>
+      <input type="hidden" id="employee-id">
+      <label class="field"><span>ФИО сотрудника</span><input id="employee-name" type="text" list="employee-options" placeholder="Например, Анна Смирнова" autocomplete="off" required minlength="2" maxlength="80"></label>
+      <label class="field"><span>Должность <small>необязательно</small></span><input id="employee-role" type="text" placeholder="Например, Product-дизайнер" autocomplete="off" maxlength="80"></label>
+      <label class="field"><span>Отдел <small>можно придумать свой</small></span><input id="employee-department" type="text" list="department-options" placeholder="Например, Дизайн" autocomplete="off" maxlength="60"></label>
+      <p class="form-error" id="employee-error" role="alert" hidden></p>
+      <div class="delete-confirm" id="delete-confirm-employee" hidden><p>Удалить сотрудника вместе со всеми его отсутствиями?</p><button type="button" class="button danger" id="confirm-delete-employee">Да, удалить</button><button type="button" class="button quiet" id="cancel-delete-employee">Оставить</button></div>
+      <div class="modal-footer"><button type="button" class="delete-button" id="delete-employee" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Удалить</button><div class="modal-footer-actions"><button type="button" class="button secondary" data-close-employee>Отмена</button><button type="submit" class="button primary" id="save-employee">Добавить</button></div></div>
+    </form>
+  </dialog>
+
+  <script>
+    'use strict';
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => [...document.querySelectorAll(selector)];
+    const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+    const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&#38;', '<': '&#60;', '>': '&#62;', '"': '&#34;', "'": '&#39;' }[char]));
+    const normalize = (value) => String(value).toLocaleLowerCase('ru-RU').replace(/ё/g, 'е').trim();
+    const capitalize = (value) => value.charAt(0).toLocaleUpperCase('ru-RU') + value.slice(1);
+    const USERS_KEY = 'dayoff-users-v1';
+    const SESSION_KEY = 'dayoff-session-v1';
+    const dataKey = (userId) => `dayoff-data-v1-${userId}`;
+    const readJSON = (key, fallback) => { try { const value = JSON.parse(localStorage.getItem(key)); return value ?? fallback; } catch (error) { return fallback; } };
+    const writeJSON = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (error) { return false; } };
+    const randomSalt = () => { try { return [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join(''); } catch (error) { return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`; } };
+    async function hashPassword(password, salt) {
+      const bytes = new TextEncoder().encode(`${salt}::${password}`);
+      if (window.crypto?.subtle) {
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+      }
+      let hash = 5381;
+      bytes.forEach((byte) => { hash = ((hash * 33) ^ byte) >>> 0; });
+      return `f${hash.toString(16)}`;
+    }
+    const readUsers = () => { const list = readJSON(USERS_KEY, []); return Array.isArray(list) ? list : []; };
+    const readSession = () => { const value = readJSON(SESSION_KEY, null); return value && typeof value.userId === 'string' ? value.userId : null; };
+    const TYPES = {
+      vacation: { label: 'Отпуск', icon: 'sun', success: 'Отпуск добавлен. Хорошего отдыха!' },
+      sick: { label: 'Больничный', icon: 'heart', success: 'Больничный добавлен. Берегите себя!' },
+      dayoff: { label: 'Отгул', icon: 'coffee', success: 'Отгул добавлен в график' }
+    };
+    const AVATAR_COLORS = [
+      { bg: '#e8eedf', fg: '#899666' },
+      { bg: '#e6ebf3', fg: '#7c91ac' },
+      { bg: '#f1e7e4', fg: '#b38c7e' },
+      { bg: '#eae6f2', fg: '#9a88b2' },
+      { bg: '#f2eadb', fg: '#ad9b76' },
+      { bg: '#e1ece9', fg: '#7f9e94' },
+      { bg: '#f1e6ec', fg: '#b48b9e' },
+      { bg: '#e5e9df', fg: '#8e9b7c' }
+    ];
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const toISO = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const parseISO = (value) => {
+      const [year, month, day] = value.split('-').map(Number);
+      return new Date(year, month - 1, day, 12);
+    };
+    // Calendar-day arithmetic uses UTC so daylight-saving transitions never change a duration.
+    const dayNumber = (value) => {
+      const date = typeof value === 'string' ? parseISO(value) : value;
+      return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+    };
+    const duration = (start, end) => dayNumber(end) - dayNumber(start) + 1;
+    const validISO = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseISO(value).getTime()) && toISO(parseISO(value)) === value;
+    const uid = () => window.crypto?.randomUUID?.() || `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const plural = (number, one, few, many) => {
+      const lastTwo = Math.abs(number) % 100;
+      const last = lastTwo % 10;
+      return lastTwo > 10 && lastTwo < 20 ? many : last === 1 ? one : last >= 2 && last <= 4 ? few : many;
+    };
+    const dayLabel = (number) => `${number} ${plural(number, 'день', 'дня', 'дней')}`;
+    const initials = (name) => name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word.charAt(0)).join('').toLocaleUpperCase('ru-RU');
+    const avatar = (employee) => {
+      const color = AVATAR_COLORS[Math.floor(Math.abs(Number(employee.color) || 0)) % AVATAR_COLORS.length];
+      return `<span class="avatar" style="background:${color.bg};color:${color.fg}" aria-hidden="true">${escapeHTML(initials(employee.name))}</span>`;
+    };
+    const formatDate = (value, year = false) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) }).format(parseISO(value));
+    const formatRange = (start, end) => {
+      if (start === end) return formatDate(start, true);
+      const first = parseISO(start);
+      const last = parseISO(end);
+      if (first.getFullYear() === last.getFullYear() && first.getMonth() === last.getMonth()) return `${first.getDate()} - ${formatDate(end, true)}`;
+      return `${formatDate(start, first.getFullYear() !== last.getFullYear())} - ${formatDate(end, true)}`;
+    };
+
+    function createDemoData() {
+      const people = [
+        ['Анна Смирнова', 'Product-дизайнер', 'Дизайн'],
+        ['Михаил Петров', 'Frontend-разработчик', 'Разработка'],
+        ['Екатерина Волкова', 'HR-менеджер', 'HR'],
+        ['Алексей Козлов', 'Product-менеджер', 'Продукт'],
+        ['Мария Соколова', 'UX/UI-дизайнер', 'Дизайн'],
+        ['Дмитрий Новиков', 'Backend-разработчик', 'Разработка'],
+        ['Ольга Морозова', 'Маркетолог', 'Маркетинг'],
+        ['Иван Васильев', 'QA-инженер', 'Разработка']
+      ].map(([name, role, department], index) => ({ id: `employee-${index + 1}`, name, role, department, color: index }));
+      const monthLength = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+      const date = (day) => toISO(new Date(today.getFullYear(), today.getMonth(), Math.min(day, monthLength), 12));
+      const periods = [
+        [0, 3, 12, 'vacation', 'Небольшое путешествие и большой перерыв от уведомлений.'],
+        [0, 24, 25, 'dayoff', 'Личные дела'],
+        [1, 10, 20, 'vacation', 'Семейный отпуск'],
+        [2, 19, 25, 'vacation', 'Время перезагрузиться'],
+        [3, 6, 8, 'sick', ''],
+        [4, 14, 26, 'vacation', 'На связи после возвращения'],
+        [5, 22, 24, 'dayoff', ''],
+        [6, 2, 3, 'dayoff', ''],
+        [6, 19, 28, 'vacation', 'Поездка к морю'],
+        [7, 11, 15, 'sick', '']
+      ].map(([person, start, end, type, note], index) => ({ id: `absence-${index + 1}`, employeeId: people[person].id, start: date(start), end: date(end), type, note }));
+      return { employees: people, absences: periods, departments: [...new Set(people.map((person) => person.department))] };
+    }
+
+    function loadData() {
+      try {
+        const data = JSON.parse(localStorage.getItem(dataKey(currentUserId)));
+        if (data?.version === 1 && Array.isArray(data.employees) && Array.isArray(data.absences)) {
+          const people = data.employees.filter((person) => typeof person.id === 'string' && typeof person.name === 'string' && person.name.trim()).map((person) => ({ id: person.id, name: person.name.slice(0, 80), role: String(person.role || 'Сотрудник').slice(0, 80), department: String(person.department || 'Без отдела').slice(0, 60), color: Number.isFinite(person.color) ? person.color : 0 }));
+          const ids = new Set(people.map((person) => person.id));
+          const periods = data.absences.filter((absence) => typeof absence.id === 'string' && ids.has(absence.employeeId) && Object.hasOwn(TYPES, absence.type) && validISO(absence.start) && validISO(absence.end) && absence.start <= absence.end).map((absence) => ({ id: absence.id, employeeId: absence.employeeId, start: absence.start, end: absence.end, type: absence.type, note: String(absence.note || '').slice(0, 300) }));
+          const customDepartments = (Array.isArray(data.departments) ? data.departments : []).filter((name) => typeof name === 'string' && name.trim()).map((name) => name.trim().replace(/\s+/g, ' ').slice(0, 60));
+          const departmentNames = [...customDepartments, ...people.map((person) => person.department)];
+          const departments = [...new Set(departmentNames)];
+          return { employees: people, absences: periods, departments };
+        }
+      } catch (error) { /* Private browsing or damaged storage should not prevent using the planner. */ }
+      return { employees: [], absences: [], departments: [] };
+    }
+
+    let employees = [];
+    let absences = [];
+    let departments = [];
+    let currentUserId = null;
+    let period = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+    let view = 'month';
+    let sortDirection = 0;
+    let rangeStart;
+    let rangeEnd;
+    let days = [];
+    let filters = { search: '', department: 'all', type: 'all' };
+    let toastTimer;
+    let activeTooltipBar = null;
+    let absenceFocusId = 'add-absence';
+    let storageAvailable = true;
+    const grid = $('#calendar-grid');
+    const scroller = $('#calendar-scroll');
+    const absenceDialog = $('#absence-dialog');
+    const infoDialog = $('#info-dialog');
+    const form = $('#absence-form');
+    const nameInput = $('#full-name');
+    const startInput = $('#start-date');
+    const endInput = $('#end-date');
+
+    function persistData() {
+      if (!currentUserId) return;
+      storageAvailable = writeJSON(dataKey(currentUserId), { version: 1, employees, absences, departments });
+      $('#save-status').innerHTML = icon(storageAvailable ? 'cloud-check' : 'clock') + (storageAvailable ? 'Данные сохранены в этом браузере' : 'Данные доступны до закрытия страницы');
+      $('#save-status').title = storageAvailable ? 'Данные хранятся локально, без отправки на сервер.' : 'Браузер запретил локальное сохранение. Скачайте CSV, чтобы сохранить копию данных.';
+    }
+
+    function showToast(message) {
+      clearTimeout(toastTimer);
+      const toast = $('#toast');
+      $('#toast-message').textContent = message;
+      toast.hidden = false;
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 4300);
+    }
+
+    function updatePeopleControls() {
+      const list = [...new Set([...departments, ...employees.map((person) => person.department)])].sort((a, b) => a.localeCompare(b, 'ru'));
+      departments = list;
+      $('#department-filter').innerHTML = '<option value="all">Все отделы</option>' + list.map((department) => `<option value="${escapeHTML(department)}">${escapeHTML(department)}</option>`).join('');
+      $('#department-filter').value = list.includes(filters.department) ? filters.department : 'all';
+      filters.department = $('#department-filter').value;
+      $('#department-options').innerHTML = list.map((department) => `<option value="${escapeHTML(department)}"></option>`).join('');
+      $('#employee-options').innerHTML = employees.map((person) => `<option value="${escapeHTML(person.name)}"></option>`).join('');
+      $('#nav-team-count').textContent = employees.length;
+    }
+
+    function setRange() {
+      const month = view === 'quarter' ? Math.floor(period.getMonth() / 3) * 3 : period.getMonth();
+      rangeStart = new Date(period.getFullYear(), month, 1, 12);
+      rangeEnd = new Date(period.getFullYear(), month + (view === 'quarter' ? 3 : 1), 0, 12);
+      days = Array.from({ length: duration(rangeStart, rangeEnd) }, (_, index) => new Date(rangeStart.getFullYear(), rangeStart.getMonth(), index + 1, 12));
+    }
+
+    const overlapsRange = (absence) => absence.start <= toISO(rangeEnd) && absence.end >= toISO(rangeStart);
+    const matchingAbsences = () => absences.filter((absence) => overlapsRange(absence) && (filters.type === 'all' || absence.type === filters.type));
+
+    function matchingEmployees() {
+      const query = normalize(filters.search);
+      const activePeople = filters.type === 'all' ? null : new Set(matchingAbsences().map((absence) => absence.employeeId));
+      const result = employees.filter((person) => (!query || normalize(`${person.name} ${person.role}`).includes(query)) && (filters.department === 'all' || person.department === filters.department) && (!activePeople || activePeople.has(person.id)));
+      if (sortDirection) result.sort((a, b) => a.name.localeCompare(b.name, 'ru') * sortDirection);
+      return result;
+    }
+
+    function monthGroups() {
+      if (view !== 'quarter') return '';
+      let result = '';
+      let index = 0;
+      while (index < days.length) {
+        const month = days[index].getMonth();
+        let count = 1;
+        while (index + count < days.length && days[index + count].getMonth() === month) count++;
+        result += `<span class="month-group" style="grid-column:${index + 1} / span ${count}">${capitalize(new Intl.DateTimeFormat('ru-RU', { month: 'long' }).format(days[index]))}</span>`;
+        index += count;
+      }
+      return `<div class="month-groups" aria-hidden="true">${result}</div>`;
+    }
+
+    function renderHeader(count) {
+      const todayISO = toISO(today);
+      return `<div class="calendar-header" role="row"><div class="employee-header" role="columnheader" aria-sort="${sortDirection === 1 ? 'ascending' : sortDirection === -1 ? 'descending' : 'none'}"><span class="employee-heading">Сотрудник<span class="employee-total">${count}</span></span><button type="button" class="icon-button" data-sort aria-label="Сортировать сотрудников по имени" title="Сортировать по имени">${icon('sort')}</button></div><div class="calendar-head-right" role="presentation">${monthGroups()}<div class="days-header" role="presentation">${days.map((date) => `<div class="day-heading ${[0, 6].includes(date.getDay()) ? 'weekend' : ''} ${toISO(date) === todayISO ? 'is-today' : ''}" role="columnheader" aria-label="${escapeHTML(new Intl.DateTimeFormat('ru-RU', { dateStyle: 'full' }).format(date))}${toISO(date) === todayISO ? ', сегодня' : ''}"><span class="weekday" aria-hidden="true">${new Intl.DateTimeFormat('ru-RU', { weekday: 'short' }).format(date)}</span><span class="day-number" aria-hidden="true">${date.getDate()}</span></div>`).join('')}</div></div></div>`;
+    }
+
+    function renderBar(absence, employee, rowIndex) {
+      const first = Math.max(0, dayNumber(absence.start) - dayNumber(rangeStart));
+      const last = Math.min(days.length - 1, dayNumber(absence.end) - dayNumber(rangeStart));
+      const span = last - first + 1;
+      const estimatedWidth = span * (view === 'quarter' ? 18 : 24) - 6;
+      const sizeClass = estimatedWidth < 46 ? 'tiny' : estimatedWidth < (absence.type === 'sick' ? 155 : 120) ? 'compact' : '';
+      const before = absence.start < toISO(rangeStart) ? 'continues-before' : '';
+      const after = absence.end > toISO(rangeEnd) ? 'continues-after' : '';
+      const length = duration(absence.start, absence.end);
+      return `<button type="button" class="absence-bar ${absence.type} ${sizeClass} ${before} ${after}" id="bar-${escapeHTML(absence.id)}" data-absence-id="${escapeHTML(absence.id)}" style="left:calc(${first / days.length * 100}% + 3px);width:calc(${span / days.length * 100}% - 6px);--bar-delay:${Math.min(rowIndex, 7) * 35 + 70}ms" aria-haspopup="dialog" aria-label="${escapeHTML(`${employee.name}: ${TYPES[absence.type].label}, ${formatRange(absence.start, absence.end)}, ${dayLabel(length)}. Нажмите, чтобы изменить.`)}">${icon(TYPES[absence.type].icon)}<span class="bar-name">${TYPES[absence.type].label}</span><span class="bar-length">${length} дн.</span></button>`;
+    }
+
+    function renderRow(employee, index, visibleAbsences, todayIndex) {
+      const periods = visibleAbsences.filter((absence) => absence.employeeId === employee.id);
+      return `<div class="calendar-row" id="row-${escapeHTML(employee.id)}" data-employee-id="${escapeHTML(employee.id)}" role="row"><div class="employee-cell" role="rowheader">${avatar(employee)}<div class="employee-copy"><p class="employee-name" title="${escapeHTML(employee.name)}">${escapeHTML(employee.name)}</p><p class="employee-role">${escapeHTML(employee.role)}</p></div></div><div class="timeline-row" role="cell" aria-colspan="${days.length}" aria-colindex="2" aria-label="Отсутствия: ${escapeHTML(employee.name)}"><div class="day-grid" aria-hidden="true">${days.map((date) => `<div class="day-cell ${[0, 6].includes(date.getDay()) ? 'weekend' : ''}" data-date="${toISO(date)}"></div>`).join('')}</div>${todayIndex >= 0 ? `<div class="today-guide" style="left:${(todayIndex + .5) / days.length * 100}%" aria-hidden="true"></div>` : ''}${periods.map((absence) => renderBar(absence, employee, index)).join('')}</div></div>`;
+    }
+
+    function renderCalendar({ animate = true, resetScroll = false, scrollDate = null } = {}) {
+      hideTooltip();
+      const oldScroll = scroller.scrollLeft;
+      setRange();
+      const people = matchingEmployees();
+      const visibleAbsences = matchingAbsences();
+      const todayIndex = days.findIndex((date) => toISO(date) === toISO(today));
+      const label = view === 'quarter' ? `${['I', 'II', 'III', 'IV'][Math.floor(period.getMonth() / 3)]} квартал ${period.getFullYear()}` : capitalize(new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(period).replace(/\s?г\.$/, ''));
+      $('#period-label').textContent = label;
+      const hasAnyEmployee = employees.length > 0;
+      grid.className = `calendar-grid ${view === 'quarter' ? 'quarter' : ''} ${animate ? '' : 'no-bar-animation'}`;
+      grid.classList.toggle('is-empty', hasAnyEmployee && people.length === 0);
+      grid.setAttribute('role', people.length ? 'table' : 'region');
+      if (people.length) {
+        grid.setAttribute('aria-colcount', days.length + 1);
+        grid.setAttribute('aria-rowcount', people.length + 1);
+      } else {
+        grid.removeAttribute('aria-colcount');
+        grid.removeAttribute('aria-rowcount');
+      }
+      grid.style.setProperty('--day-count', days.length);
+      const emptyBlock = hasAnyEmployee
+        ? `<div class="empty-state">${icon('search')}<h3>Никого не нашли</h3><p>Попробуйте другое имя<br>или измените параметры поиска.</p><button type="button" class="button secondary small" data-reset>Сбросить фильтры</button></div>`
+        : `<div class="first-steps">${icon('user-plus')}<h3>Начните с первого сотрудника</h3><p>Добавьте сотрудника, укажите должность и отдел — а затем запланируйте отпуск, больничный или отгул.</p><button type="button" class="button primary" data-add-employee>${icon('plus')}Добавить сотрудника</button></div>`;
+      grid.innerHTML = renderHeader(people.length) + (people.length ? `<div class="calendar-body" role="rowgroup">${people.map((person, index) => renderRow(person, index, visibleAbsences, todayIndex)).join('')}</div>` : emptyBlock);
+      const calendarHint = $('.calendar-hint');
+      if (calendarHint) calendarHint.hidden = !hasAnyEmployee;
+      $('#result-count').textContent = `${people.length} ${plural(people.length, 'сотрудник', 'сотрудника', 'сотрудников')}`;
+      $('#reset-filters').hidden = !filters.search && filters.department === 'all' && filters.type === 'all';
+      $$('[data-view]').forEach((button) => {
+        const selected = button.dataset.view === view;
+        button.classList.toggle('selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      scroller.scrollLeft = resetScroll ? 0 : oldScroll;
+      if (scrollDate) requestAnimationFrame(() => scrollToDate(scrollDate));
+    }
+
+    function scrollToDate(value) {
+      if (scroller.scrollWidth <= scroller.clientWidth || !days.length) return;
+      const index = dayNumber(value) - dayNumber(rangeStart);
+      if (index < 0 || index >= days.length) return;
+      const labelWidth = parseFloat(getComputedStyle(grid).getPropertyValue('--employee-width'));
+      const timelineWidth = grid.getBoundingClientRect().width - labelWidth;
+      scroller.scrollLeft = Math.max(0, (index + .5) / days.length * timelineWidth - (scroller.clientWidth - labelWidth) / 2);
+    }
+
+    function resetFilters(render = true) {
+      filters = { search: '', department: 'all', type: 'all' };
+      $('#employee-search').value = '';
+      $('#department-filter').value = 'all';
+      $('#type-filter').value = 'all';
+      if (render) renderCalendar({ animate: false });
+    }
+
+    function shiftPeriod(direction) {
+      const month = view === 'quarter' ? Math.floor(period.getMonth() / 3) * 3 : period.getMonth();
+      const next = new Date(period.getFullYear(), month + direction * (view === 'quarter' ? 3 : 1), 1, 12);
+      if (next.getFullYear() < 2000 || next.getFullYear() > 2100) return;
+      period = next;
+      renderCalendar({ resetScroll: true, scrollDate: toISO(today) });
+    }
+
+    function goToToday() {
+      period = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+      renderCalendar({ resetScroll: true, scrollDate: toISO(today) });
+      closeSidebar();
+    }
+
+    function updateDuration() {
+      if (!validISO(startInput.value) || !validISO(endInput.value) || startInput.value > endInput.value) {
+        $('#duration-text').textContent = 'Выберите корректный период отсутствия';
+        return;
+      }
+      const length = duration(startInput.value, endInput.value);
+      $('#duration-text').innerHTML = `Всего <strong>${length} ${plural(length, 'календарный день', 'календарных дня', 'календарных дней')}</strong>, включая выходные`;
+    }
+
+    function closeNotifications() {
+      $('#notification-panel').hidden = true;
+      $('#notification-toggle').setAttribute('aria-expanded', 'false');
+    }
+
+    function openAbsence({ id = null, employeeId = null, date = null } = {}) {
+      closeNotifications();
+      closeSidebar();
+      hideTooltip();
+      if (infoDialog.open) infoDialog.close();
+      absenceFocusId = document.activeElement?.id || 'add-absence';
+      form.reset();
+      $('#form-error').hidden = true;
+      $('#delete-confirm').hidden = true;
+      nameInput.setCustomValidity('');
+      const absence = id ? absences.find((item) => item.id === id) : null;
+      const employee = employees.find((person) => person.id === (absence?.employeeId || employeeId));
+      $('#absence-id').value = absence?.id || '';
+      nameInput.value = employee?.name || '';
+      $('#department-input').value = employee && employee.department !== 'Без отдела' ? employee.department : '';
+      startInput.value = absence?.start || date || toISO(today);
+      const defaultEnd = parseISO(startInput.value);
+      defaultEnd.setDate(defaultEnd.getDate() + (date ? 0 : 6));
+      endInput.value = absence?.end || toISO(defaultEnd);
+      endInput.min = startInput.value;
+      form.elements.absenceType.value = absence?.type || 'vacation';
+      $('#absence-note').value = absence?.note || '';
+      $('#delete-absence').hidden = !absence;
+      $('#absence-dialog-title').textContent = absence ? 'Редактировать отсутствие' : 'Добавить отсутствие';
+      $('#absence-dialog-description').textContent = absence ? 'Планы изменились? Здесь всё можно поправить.' : 'Время для себя начинается с пары кликов.';
+      $('#save-absence').textContent = absence ? 'Сохранить' : 'Добавить';
+      updateDuration();
+      absenceDialog.showModal();
+      requestAnimationFrame(() => (employee ? startInput : nameInput).focus({ preventScroll: true }));
+    }
+
+    function showFormError(message) {
+      $('#form-error').textContent = message;
+      $('#form-error').hidden = false;
+      $('#form-error').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = nameInput.value.trim().replace(/\s+/g, ' ');
+      nameInput.setCustomValidity(name.length < 2 ? 'Введите имя сотрудника, минимум 2 символа.' : '');
+      if (!form.reportValidity()) return;
+      const start = startInput.value;
+      const end = endInput.value;
+      if (!validISO(start) || !validISO(end) || start > end) return showFormError('Дата окончания не может быть раньше даты начала.');
+      const editingId = $('#absence-id').value;
+      const department = $('#department-input').value.trim().replace(/\s+/g, ' ').slice(0, 60) || 'Без отдела';
+      let employee = employees.find((person) => normalize(person.name) === normalize(name));
+      const collision = employee && absences.find((item) => item.id !== editingId && item.employeeId === employee.id && item.start <= end && item.end >= start);
+      if (collision) return showFormError(`У сотрудника уже запланировано отсутствие: ${formatRange(collision.start, collision.end)}. Выберите другой период или измените существующую запись.`);
+      if (!employee) {
+        employee = { id: uid(), name, role: 'Сотрудник', department, color: employees.length % AVATAR_COLORS.length };
+        employees.push(employee);
+      } else if (employee.department !== department) {
+        employee.department = department;
+      }
+      if (!departments.includes(department)) departments.push(department);
+      const record = { id: editingId || uid(), employeeId: employee.id, start, end, type: form.elements.absenceType.value, note: $('#absence-note').value.trim() };
+      if (editingId) absences = absences.map((item) => item.id === editingId ? record : item);
+      else absences.push(record);
+      persistData();
+      resetFilters(false);
+      period = new Date(parseISO(start).getFullYear(), parseISO(start).getMonth(), 1, 12);
+      updatePeopleControls();
+      renderCalendar({ animate: false, resetScroll: true, scrollDate: start });
+      renderNotifications();
+      absenceDialog.close();
+      showToast(storageAvailable ? (editingId ? 'Изменения сохранены. Планы обновлены!' : TYPES[record.type].success) : 'График обновлён. Локальное сохранение недоступно.');
+      requestAnimationFrame(() => document.getElementById(`row-${employee.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    });
+
+    nameInput.addEventListener('input', () => { nameInput.setCustomValidity(''); $('#form-error').hidden = true; });
+    startInput.addEventListener('change', () => {
+      endInput.min = startInput.value || '2000-01-01';
+      if (endInput.value && startInput.value > endInput.value) endInput.value = startInput.value;
+      $('#form-error').hidden = true;
+      updateDuration();
+    });
+    endInput.addEventListener('change', () => { $('#form-error').hidden = true; updateDuration(); });
+    $('#delete-absence').addEventListener('click', () => { $('#delete-confirm').hidden = false; $('#confirm-delete').focus(); });
+    $('#cancel-delete').addEventListener('click', () => { $('#delete-confirm').hidden = true; $('#delete-absence').focus(); });
+    $('#confirm-delete').addEventListener('click', () => {
+      absences = absences.filter((item) => item.id !== $('#absence-id').value);
+      persistData();
+      renderCalendar({ animate: false });
+      renderNotifications();
+      absenceDialog.close();
+      showToast(storageAvailable ? 'Отсутствие удалено из графика' : 'Удалено из графика. Не удалось сохранить в браузере.');
+    });
+
+    function positionTooltip(bar, event) {
+      const tooltip = $('#absence-tooltip');
+      const rect = tooltip.getBoundingClientRect();
+      const anchor = bar.getBoundingClientRect();
+      const x = event?.clientX ?? anchor.left + anchor.width / 2;
+      const y = event?.clientY ?? anchor.bottom;
+      let left = x + 15;
+      let top = y + 16;
+      if (left + rect.width > window.innerWidth - 12) left = x - rect.width - 15;
+      if (top + rect.height > window.innerHeight - 12) top = y - rect.height - 15;
+      tooltip.style.left = `${Math.max(12, Math.min(left, window.innerWidth - rect.width - 12))}px`;
+      tooltip.style.top = `${Math.max(12, top)}px`;
+    }
+
+    function showTooltip(bar, event) {
+      if (absenceDialog.open || infoDialog.open || event?.pointerType === 'touch') return;
+      const absence = absences.find((item) => item.id === bar.dataset.absenceId);
+      const employee = employees.find((person) => person.id === absence?.employeeId);
+      if (!absence || !employee) return;
+      activeTooltipBar = bar;
+      const tooltip = $('#absence-tooltip');
+      tooltip.innerHTML = `<div class="tooltip-person">${avatar(employee)}<div><strong>${escapeHTML(employee.name)}</strong><small>${escapeHTML(employee.department)}</small></div></div><div class="tooltip-line"><i class="legend-dot ${absence.type}"></i><strong>${TYPES[absence.type].label}</strong><span>${dayLabel(duration(absence.start, absence.end))}</span></div><div class="tooltip-dates">${formatRange(absence.start, absence.end)}</div>${absence.note ? `<p class="tooltip-note">${escapeHTML(absence.note)}</p>` : ''}<div class="tooltip-hint">Нажмите на полосу, чтобы изменить</div>`;
+      tooltip.hidden = false;
+      bar.setAttribute('aria-describedby', 'absence-tooltip');
+      positionTooltip(bar, event);
+    }
+
+    function hideTooltip() {
+      $('#absence-tooltip').hidden = true;
+      activeTooltipBar?.removeAttribute('aria-describedby');
+      activeTooltipBar = null;
+    }
+
+    grid.addEventListener('click', (event) => {
+      const bar = event.target.closest('[data-absence-id]');
+      if (bar) return openAbsence({ id: bar.dataset.absenceId });
+      if (event.target.closest('[data-sort]')) {
+        sortDirection = sortDirection === 1 ? -1 : 1;
+        renderCalendar({ animate: false });
+        grid.querySelector('[data-sort]')?.focus({ preventScroll: true });
+        return;
+      }
+      if (event.target.closest('[data-reset]')) return resetFilters();
+      if (event.target.closest('[data-add-employee]')) return openEmployeeDialog();
+      const cell = event.target.closest('.day-cell');
+      if (cell) openAbsence({ employeeId: cell.closest('[data-employee-id]').dataset.employeeId, date: cell.dataset.date });
+    });
+    grid.addEventListener('pointerover', (event) => { const bar = event.target.closest('[data-absence-id]'); if (bar && bar !== activeTooltipBar) showTooltip(bar, event); });
+    grid.addEventListener('pointermove', (event) => { if (activeTooltipBar && !$('#absence-tooltip').hidden) positionTooltip(activeTooltipBar, event); });
+    grid.addEventListener('pointerout', (event) => { if (activeTooltipBar && !activeTooltipBar.contains(event.relatedTarget)) hideTooltip(); });
+    grid.addEventListener('focusin', (event) => { const bar = event.target.closest('[data-absence-id]'); if (bar) showTooltip(bar); });
+    grid.addEventListener('focusout', hideTooltip);
+    scroller.addEventListener('scroll', hideTooltip, { passive: true });
+    window.addEventListener('resize', hideTooltip, { passive: true });
+
+    function renderNotifications() {
+      const upcoming = absences.filter((absence) => absence.end >= toISO(today)).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 4);
+      $('#notification-dot').hidden = !upcoming.length;
+      $('#notification-panel').innerHTML = '<h3>Ближайшие отсутствия</h3>' + (upcoming.length ? upcoming.map((absence) => {
+        const employee = employees.find((person) => person.id === absence.employeeId);
+        return `<button type="button" class="notification-item" data-notification-id="${escapeHTML(absence.id)}">${avatar(employee)}<span><strong>${escapeHTML(employee.name)}</strong><small>${TYPES[absence.type].label} · ${formatRange(absence.start, absence.end)}</small></span></button>`;
+      }).join('') : '<p class="notification-empty">Пока ничего не запланировано.<br>Самое время подумать об отдыхе.</p>');
+    }
+
+    function openInfo(title, body, footer = '') {
+      closeSidebar();
+      closeNotifications();
+      hideTooltip();
+      $('#info-title').textContent = title;
+      $('#info-body').innerHTML = body;
+      $('#info-footer').innerHTML = footer || '<button type="button" class="button secondary" data-close-info>Понятно</button>';
+      if (!infoDialog.open) infoDialog.showModal();
+    }
+
+    function renderDirectory(query = '') {
+      const people = employees.filter((person) => normalize(`${person.name} ${person.role} ${person.department}`).includes(normalize(query)));
+      $('#directory-list').innerHTML = people.length ? people.map((employee) => `<div class="directory-row">${avatar(employee)}<div><strong>${escapeHTML(employee.name)}</strong><small>${escapeHTML(employee.role)}</small></div><span class="directory-department">${escapeHTML(employee.department)}</span><button type="button" class="icon-button edit-employee" data-edit-employee="${escapeHTML(employee.id)}" aria-label="Изменить сотрудника" title="Изменить или сменить отдел">${icon('edit')}</button></div>`).join('') : `<p class="info-lead">${employees.length ? 'Сотрудники не найдены. Попробуйте другое имя.' : 'В команде пока никого нет. Добавьте первого сотрудника кнопкой ниже.'}</p>`;
+    }
+
+    function openDirectory() {
+      openInfo('Ваша команда', `<p class="info-lead">${employees.length} ${plural(employees.length, 'человек', 'человека', 'человек')} в одном ритме. Добавляйте сотрудников и закрепляйте за ними отделы — карточку можно править в любой момент.</p><label class="search-field directory-search">${icon('search')}<input type="search" id="directory-search" placeholder="Имя, должность или отдел" aria-label="Найти сотрудника" autocomplete="off"></label><div id="directory-list"></div>`, '<button type="button" class="button secondary" data-close-info>Закрыть</button><button type="button" class="button secondary" data-info-add-employee>Добавить сотрудника</button><button type="button" class="button primary" data-info-add>Добавить отсутствие</button>');
+      renderDirectory();
+    }
+
+    function recordsForReport() {
+      const people = new Set(matchingEmployees().map((person) => person.id));
+      return matchingAbsences().filter((absence) => people.has(absence.employeeId));
+    }
+
+    const clippedDuration = (absence) => Math.min(dayNumber(absence.end), dayNumber(rangeEnd)) - Math.max(dayNumber(absence.start), dayNumber(rangeStart)) + 1;
+
+    function openReports() {
+      const records = recordsForReport();
+      const totals = Object.keys(TYPES).map((type) => ({ type, count: records.filter((absence) => absence.type === type).length, days: records.filter((absence) => absence.type === type).reduce((sum, absence) => sum + clippedDuration(absence), 0) }));
+      const max = Math.max(1, ...totals.map((item) => item.days));
+      openInfo('Отчёт по отсутствиям', `<p class="report-period">${escapeHTML($('#period-label').textContent)}</p><p class="info-lead">Календарные дни в выбранном периоде. Текущие фильтры учитываются.</p>${totals.map((item) => `<div class="report-row"><div class="report-row-top"><span class="report-row-label"><i class="legend-dot ${item.type}"></i>${TYPES[item.type].label}</span><span>${item.count} ${plural(item.count, 'запись', 'записи', 'записей')} · ${dayLabel(item.days)}</span></div><div class="report-track"><div class="report-fill ${item.type}" style="width:${item.days / max * 100}%"></div></div></div>`).join('')}<p class="report-total">Всего: <strong>${records.length} ${plural(records.length, 'отсутствие', 'отсутствия', 'отсутствий')}</strong> у ${new Set(records.map((absence) => absence.employeeId)).size} ${plural(new Set(records.map((absence) => absence.employeeId)).size, 'сотрудника', 'сотрудников', 'сотрудников')}.<br>В CSV сохраняются полные даты каждого отсутствия.</p>`, `<button type="button" class="button secondary" data-close-info>Закрыть</button><button type="button" class="button primary" data-info-export>${icon('download')}Скачать CSV</button>`);
+    }
+
+    function exportCSV() {
+      const records = recordsForReport();
+      if (infoDialog.open) infoDialog.close();
+      if (!records.length) return showToast('В выбранном периоде нет записей для экспорта');
+      const rows = [['Сотрудник', 'Отдел', 'Тип отсутствия', 'Дата начала', 'Дата окончания', 'Календарных дней', 'Дней в периоде', 'Комментарий']];
+      records.sort((a, b) => a.start.localeCompare(b.start)).forEach((absence) => {
+        const employee = employees.find((person) => person.id === absence.employeeId);
+        rows.push([employee.name, employee.department, TYPES[absence.type].label, absence.start, absence.end, duration(absence.start, absence.end), clippedDuration(absence), absence.note]);
+      });
+      // Neutralize spreadsheet formulas in user-controlled names and comments.
+      const cell = (value) => '"' + String(value).replace(/^[=+@\-\t\r]/, "'$&").replace(/"/g, '""') + '"';
+      const blob = new Blob(['\uFEFF' + rows.map((row) => row.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `dayoff-${toISO(rangeStart)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSV-файл подготовлен к скачиванию');
+    }
+
+    function openHelp() {
+      openInfo('Планировать проще, чем кажется', `<p class="info-lead">Dayoff помогает видеть планы всей команды и находить время для отдыха.</p><div class="help-item">${icon('plus')}<div><h3>Добавьте отсутствие</h3><p>Нажмите «Добавить отпуск» или выберите свободный день на таймлайне. Введите имя, даты и тип. Нового сотрудника можно добавить прямо в форме, а отдел — придумать свой: он сразу появится в фильтрах. Рядом с фильтром «Все отделы» есть кнопка «+» для быстрого создания отдела.</p></div></div><div class="help-item">${icon('cursor')}<div><h3>Все детали под рукой</h3><p>Наведите курсор на полосу, чтобы увидеть даты и комментарий. Нажмите на неё, чтобы изменить или удалить запись. Пересечения периодов одного сотрудника не допускаются.</p></div></div><div class="help-item">${icon('calendar')}<div><h3>Смотрите шире</h3><p>Переключайте месяцы стрелками или выберите квартал. На узком экране график прокручивается по горизонтали, а имена остаются на месте. Зелёная линия показывает сегодняшний день.</p></div></div><div class="help-item">${icon('cloud-check')}<div><h3>Ваши данные остаются у вас</h3><p>Изменения сохраняются только в этом браузере. Сервер и регистрация не нужны. Используйте экспорт CSV для резервной копии; очистка данных браузера удалит записи.</p></div></div><div class="help-shortcuts"><span><kbd>N</kbd> Новое отсутствие</span><span><kbd>/</kbd> Поиск</span><span><kbd>Esc</kbd> Закрыть окно</span></div>`);
+    }
+
+    function closeSidebar() {
+      const wasOpen = $('#sidebar').classList.contains('is-open');
+      const hadFocus = $('#sidebar').contains(document.activeElement);
+      $('#sidebar').classList.remove('is-open');
+      $('#sidebar').inert = window.matchMedia('(max-width: 900px)').matches;
+      $('#sidebar-backdrop').hidden = true;
+      $('#mobile-toggle').setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('sidebar-open');
+      $('.app-shell').inert = false;
+      if (wasOpen && hadFocus) $('#mobile-toggle').focus({ preventScroll: true });
+    }
+
+    $('#mobile-toggle').addEventListener('click', () => {
+      const open = !$('#sidebar').classList.contains('is-open');
+      $('#sidebar').inert = !open;
+      $('#sidebar').classList.toggle('is-open', open);
+      $('#sidebar-backdrop').hidden = !open;
+      $('#mobile-toggle').setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('sidebar-open', open);
+      $('.app-shell').inert = open;
+      if (open) $('#sidebar-close').focus({ preventScroll: true });
+    });
+    window.matchMedia('(max-width: 900px)').addEventListener('change', closeSidebar);
+    $('#sidebar-close').addEventListener('click', closeSidebar);
+    $('#sidebar-backdrop').addEventListener('click', closeSidebar);
+    $('#home-link').addEventListener('click', (event) => { event.preventDefault(); resetFilters(false); goToToday(); });
+    $('#nav-calendar').addEventListener('click', () => { closeSidebar(); $('#page-title').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    $('#nav-team').addEventListener('click', openDirectory);
+    $('#nav-reports').addEventListener('click', openReports);
+    $('#sidebar-help').addEventListener('click', openHelp);
+    $('#top-help').addEventListener('click', openHelp);
+    $('#add-absence').addEventListener('click', () => openAbsence());
+    $('#previous-period').addEventListener('click', () => shiftPeriod(-1));
+    $('#next-period').addEventListener('click', () => shiftPeriod(1));
+    $('#today-button').addEventListener('click', goToToday);
+    $('#export-button').addEventListener('click', exportCSV);
+    $('#reset-filters').addEventListener('click', () => resetFilters());
+    $('#toast-close').addEventListener('click', () => { $('#toast').hidden = true; clearTimeout(toastTimer); });
+
+    const departmentDialog = $('#department-dialog');
+    const departmentForm = $('#department-form');
+    const newDepartmentInput = $('#new-department');
+    function showDepartmentError(message) {
+      $('#department-error').textContent = message;
+      $('#department-error').hidden = false;
+    }
+    function openDepartmentDialog() {
+      if (absenceDialog.open || infoDialog.open) return;
+      closeNotifications();
+      closeSidebar();
+      departmentForm.reset();
+      $('#department-error').hidden = true;
+      departmentDialog.showModal();
+      requestAnimationFrame(() => newDepartmentInput.focus({ preventScroll: true }));
+    }
+    $('#add-department').addEventListener('click', openDepartmentDialog);
+    $$('[data-close-department]').forEach((button) => button.addEventListener('click', () => departmentDialog.close()));
+    newDepartmentInput.addEventListener('input', () => { $('#department-error').hidden = true; });
+    departmentForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = newDepartmentInput.value.trim().replace(/\s+/g, ' ').slice(0, 60);
+      if (value.length < 2) return showDepartmentError('Введите название отдела, минимум 2 символа.');
+      if (departments.some((department) => normalize(department) === normalize(value))) return showDepartmentError('Такой отдел уже есть в списке.');
+      departments.push(value);
+      persistData();
+      updatePeopleControls();
+      renderCalendar({ animate: false });
+      renderNotifications();
+      departmentDialog.close();
+      showToast(storageAvailable ? `Отдел «${value}» добавлен в список` : 'Отдел добавлен, но не удалось сохранить в браузере');
+    });
+    departmentDialog.addEventListener('click', (event) => {
+      if (event.target !== departmentDialog) return;
+      const rect = departmentDialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) departmentDialog.close();
+    });
+
+    $$('[data-view]').forEach((button) => button.addEventListener('click', () => {
+      if (view === button.dataset.view) return;
+      view = button.dataset.view;
+      renderCalendar({ resetScroll: true, scrollDate: toISO(today) });
+    }));
+    $('#employee-search').addEventListener('input', (event) => { filters.search = event.target.value; renderCalendar({ animate: false }); });
+    $('#department-filter').addEventListener('change', (event) => { filters.department = event.target.value; renderCalendar({ animate: false }); });
+    $('#type-filter').addEventListener('change', (event) => { filters.type = event.target.value; renderCalendar({ animate: false }); });
+    $$('[data-close-absence]').forEach((button) => button.addEventListener('click', () => absenceDialog.close()));
+    $('#notification-toggle').addEventListener('click', () => {
+      const panel = $('#notification-panel');
+      panel.hidden = !panel.hidden;
+      $('#notification-toggle').setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) $('#notification-dot').hidden = true;
+    });
+    $('#notification-panel').addEventListener('click', (event) => { const item = event.target.closest('[data-notification-id]'); if (item) openAbsence({ id: item.dataset.notificationId }); });
+    document.addEventListener('click', (event) => { if (!event.target.closest('.notification-wrap')) closeNotifications(); });
+    infoDialog.addEventListener('click', (event) => {
+      if (event.target.closest('[data-close-info]')) infoDialog.close();
+      if (event.target.closest('[data-info-add]')) openAbsence();
+      if (event.target.closest('[data-info-add-employee]')) openEmployeeDialog();
+      if (event.target.closest('[data-edit-employee]')) openEmployeeDialog(event.target.closest('[data-edit-employee]').dataset.editEmployee);
+      if (event.target.closest('[data-info-export]')) exportCSV();
+    });
+    $('#info-body').addEventListener('input', (event) => { if (event.target.id === 'directory-search') renderDirectory(event.target.value); });
+    [absenceDialog, infoDialog].forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+      });
+    });
+    absenceDialog.addEventListener('close', () => {
+      const target = document.getElementById(absenceFocusId);
+      if (target && !target.closest('[inert], dialog:not([open])')) target.focus({ preventScroll: true });
+      else $('#add-absence').focus({ preventScroll: true });
+      hideTooltip();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { hideTooltip(); closeNotifications(); closeSidebar(); }
+      if (event.ctrlKey || event.metaKey || event.altKey || absenceDialog.open || infoDialog.open || departmentDialog.open) return;
+      if (event.target.matches('input, textarea, select') || event.target.isContentEditable) return;
+      if (event.key === '/') { event.preventDefault(); $('#employee-search').focus(); }
+      if (event.key.toLowerCase() === 'n' || event.key.toLowerCase() === 'т') { event.preventDefault(); openAbsence(); }
+    });
+
+    /* --- Аккаунт: вход, регистрация, выход --- */
+    function setAuthMode(mode) {
+      const login = mode === 'login';
+      $$('[data-auth-mode]').forEach((button) => {
+        const active = button.dataset.authMode === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-selected', String(active));
+      });
+      $('#login-form').hidden = !login;
+      $('#register-form').hidden = login;
+      $('#auth-switch-login').hidden = !login;
+      $('#auth-switch-register').hidden = login;
+      $('#auth-title').textContent = login ? 'С возвращением' : 'Создайте аккаунт';
+      $('#auth-sub').textContent = login ? 'Войдите, чтобы открыть график вашей команды.' : 'Новый аккаунт начинается с чистого листа.';
+      $('#login-error').hidden = true;
+      $('#register-error').hidden = true;
+    }
+    function authError(scope, message) {
+      const box = $(`#${scope}-error`);
+      box.textContent = message;
+      box.hidden = false;
+      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    function showAuth() {
+      $('#auth-screen').hidden = false;
+      $('.app-shell').hidden = true;
+      $('#login-form').reset();
+      $('#register-form').reset();
+      setAuthMode('login');
+    }
+    function showApp(user) {
+      $('#auth-screen').hidden = true;
+      $('.app-shell').hidden = false;
+      $('#current-user-name').textContent = user.login;
+      $('#current-user-avatar').textContent = user.login.slice(0, 2).toLocaleUpperCase('ru-RU');
+      $('#current-user-role').textContent = 'Локальный аккаунт';
+      const workspaceName = $('.workspace-name');
+      if (workspaceName) workspaceName.textContent = `Команда ${user.login}`;
+      ({ employees, absences, departments } = loadData());
+      resetFilters(false);
+      period = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+      updatePeopleControls();
+      renderCalendar({ scrollDate: toISO(today) });
+      renderNotifications();
+      persistData();
+    }
+    function initSession() {
+      const userId = readSession();
+      const user = userId ? readUsers().find((item) => item.id === userId) : null;
+      if (user) {
+        currentUserId = user.id;
+        showApp(user);
+      } else {
+        currentUserId = null;
+        showAuth();
+      }
+    }
+    function logout() {
+      closeNotifications();
+      try { localStorage.removeItem(SESSION_KEY); } catch (error) { /* Ignore storage restrictions. */ }
+      currentUserId = null;
+      employees = [];
+      absences = [];
+      departments = [];
+      resetFilters(false);
+      period = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+      showAuth();
+      showToast('Вы вышли из аккаунта');
+    }
+    $$('[data-auth-mode]').forEach((button) => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
+    $$('[data-auth-switch]').forEach((button) => button.addEventListener('click', () => setAuthMode(button.dataset.authSwitch)));
+    $('#login-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      $('#login-error').hidden = true;
+      const login = $('#login-login').value.trim().toLowerCase();
+      const password = $('#login-password').value;
+      if (login.length < 3) return authError('login', 'Введите логин — минимум 3 символа.');
+      if (!password) return authError('login', 'Введите пароль.');
+      const user = readUsers().find((item) => item.login === login);
+      if (!user) return authError('login', 'Аккаунт с таким логином не найден. Зарегистрируйтесь.');
+      const hash = await hashPassword(password, user.salt);
+      if (hash !== user.hash) return authError('login', 'Неверный пароль. Попробуйте ещё раз.');
+      writeJSON(SESSION_KEY, { userId: user.id, at: Date.now() });
+      currentUserId = user.id;
+      showApp(user);
+      event.target.reset();
+      showToast(`С возвращением, ${user.login}!`);
+    });
+    $('#register-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      $('#register-error').hidden = true;
+      const login = $('#register-login').value.trim().toLowerCase();
+      const password = $('#register-password').value;
+      const confirmation = $('#register-confirm').value;
+      if (login.length < 3 || login.length > 32) return authError('register', 'Логин должен быть от 3 до 32 символов.');
+      if (!/^[a-zа-я0-9_.-]+$/i.test(login)) return authError('register', 'В логине можно использовать буквы, цифры, точку, дефис и подчёркивание.');
+      if (password.length < 6) return authError('register', 'Пароль должен содержать минимум 6 символов.');
+      if (password !== confirmation) return authError('register', 'Пароли не совпадают.');
+      const users = readUsers();
+      if (users.some((item) => item.login === login)) return authError('register', 'Такой логин уже занят. Войдите вместо этого.');
+      const salt = randomSalt();
+      const hash = await hashPassword(password, salt);
+      const user = { id: uid(), login, salt, hash, createdAt: new Date().toISOString() };
+      users.push(user);
+      if (!writeJSON(USERS_KEY, users)) return authError('register', 'Браузер не разрешает сохранять данные. Разрешите локальное хранение и попробуйте снова.');
+      if ($('#register-demo').checked) writeJSON(dataKey(user.id), { version: 1, ...createDemoData() });
+      writeJSON(SESSION_KEY, { userId: user.id, at: Date.now() });
+      currentUserId = user.id;
+      showApp(user);
+      event.target.reset();
+      showToast('Аккаунт создан. Добро пожаловать!');
+    });
+    $('#logout-button').addEventListener('click', logout);
+
+    /* --- Сотрудники: добавление, правка, привязка к отделу --- */
+    const employeeDialog = $('#employee-dialog');
+    const employeeForm = $('#employee-form');
+    let employeeFocusId = 'add-employee';
+    function showEmployeeError(message) {
+      $('#employee-error').textContent = message;
+      $('#employee-error').hidden = false;
+    }
+    function refreshDirectory() {
+      if (infoDialog.open) renderDirectory($('#directory-search')?.value || '');
+    }
+    function openEmployeeDialog(id = null) {
+      if (absenceDialog.open || departmentDialog.open) return;
+      closeNotifications();
+      closeSidebar();
+      hideTooltip();
+      const employee = id ? employees.find((person) => person.id === id) : null;
+      employeeFocusId = document.activeElement?.id || 'add-employee';
+      employeeForm.reset();
+      $('#employee-error').hidden = true;
+      $('#delete-confirm-employee').hidden = true;
+      $('#employee-id').value = employee?.id || '';
+      $('#employee-name').value = employee?.name || '';
+      $('#employee-role').value = employee?.role || '';
+      $('#employee-department').value = employee && employee.department !== 'Без отдела' ? employee.department : '';
+      $('#delete-employee').hidden = !employee;
+      $('#employee-dialog-title').textContent = employee ? 'Изменить сотрудника' : 'Новый сотрудник';
+      $('#employee-dialog-description').textContent = employee ? 'Обновите данные или закрепите за сотрудником другой отдел.' : 'Имя, должность и отдел — этого достаточно, чтобы он появился в графике.';
+      $('#save-employee').textContent = employee ? 'Сохранить' : 'Добавить';
+      employeeDialog.showModal();
+      requestAnimationFrame(() => $('#employee-name').focus({ preventScroll: true }));
+    }
+    employeeForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      $('#employee-error').hidden = true;
+      const name = $('#employee-name').value.trim().replace(/\s+/g, ' ');
+      if (name.length < 2) return showEmployeeError('Введите имя сотрудника, минимум 2 символа.');
+      const role = $('#employee-role').value.trim().replace(/\s+/g, ' ').slice(0, 80) || 'Сотрудник';
+      const department = $('#employee-department').value.trim().replace(/\s+/g, ' ').slice(0, 60) || 'Без отдела';
+      const editingId = $('#employee-id').value;
+      if (employees.some((person) => person.id !== editingId && normalize(person.name) === normalize(name))) return showEmployeeError('Сотрудник с таким именем уже есть в команде.');
+      if (!departments.includes(department)) departments.push(department);
+      let employee;
+      if (editingId) {
+        employee = employees.find((person) => person.id === editingId);
+        if (!employee) return showEmployeeError('Сотрудник не найден. Закройте окно и повторите попытку.');
+        employee.name = name;
+        employee.role = role;
+        employee.department = department;
+      } else {
+        employee = { id: uid(), name, role, department, color: employees.length % AVATAR_COLORS.length };
+        employees.push(employee);
+      }
+      persistData();
+      updatePeopleControls();
+      renderCalendar({ animate: false });
+      renderNotifications();
+      refreshDirectory();
+      employeeDialog.close();
+      showToast(storageAvailable ? (editingId ? `Данные обновлены: ${name}` : `${name} добавлен в команду`) : 'График обновлён, но не удалось сохранить в браузере');
+    });
+    $('#delete-employee').addEventListener('click', () => { $('#delete-confirm-employee').hidden = false; $('#confirm-delete-employee').focus(); });
+    $('#cancel-delete-employee').addEventListener('click', () => { $('#delete-confirm-employee').hidden = true; $('#delete-employee').focus(); });
+    $('#confirm-delete-employee').addEventListener('click', () => {
+      const id = $('#employee-id').value;
+      const person = employees.find((item) => item.id === id);
+      employees = employees.filter((item) => item.id !== id);
+      absences = absences.filter((item) => item.employeeId !== id);
+      persistData();
+      updatePeopleControls();
+      renderCalendar({ animate: false });
+      renderNotifications();
+      refreshDirectory();
+      employeeDialog.close();
+      showToast(storageAvailable ? `${person?.name || 'Сотрудник'} удалён из команды` : 'Удалено, но не удалось сохранить в браузере');
+    });
+    $$('[data-close-employee]').forEach((button) => button.addEventListener('click', () => employeeDialog.close()));
+    employeeDialog.addEventListener('click', (event) => {
+      if (event.target !== employeeDialog) return;
+      const rect = employeeDialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) employeeDialog.close();
+    });
+    employeeDialog.addEventListener('close', () => {
+      hideTooltip();
+      if (!document.activeElement || document.activeElement === document.body) $('#add-employee').focus({ preventScroll: true });
+    });
+    $('#add-employee').addEventListener('click', () => openEmployeeDialog());
+
+    initSession();
+    closeSidebar();
+  </script>
+</body>
+</html>
